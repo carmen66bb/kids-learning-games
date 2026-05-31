@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 幼小衔接游戏小镇</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Comic Sans MS','PingFang SC','Microsoft YaHei',sans-serif;background:linear-gradient(135deg,#ffe4f0 0%,#c9e7ff 50%,#a8e6cf 100%);min-height:100vh;padding:30px 20px;user-select:none;}
+.container{max-width:900px;margin:0 auto;}
+header{text-align:center;margin-bottom:35px;}
+header h1{font-size:42px;color:#ff5e9c;text-shadow:3px 3px 0 #ffd1e5;margin-bottom:10px;}
+header p{font-size:18px;color:#555;line-height:1.6;}
+header .age-tag{display:inline-block;background:#fff;padding:6px 18px;border-radius:30px;color:#ff9f43;font-weight:bold;margin-top:12px;box-shadow:0 4px 12px rgba(255,158,67,0.2);}
+
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px;margin-top:30px;}
+.game-card{background:rgba(255,255,255,0.95);border-radius:25px;padding:28px 24px;box-shadow:0 8px 25px rgba(0,0,0,0.08);cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;text-decoration:none;color:inherit;display:block;border:3px solid transparent;}
+.game-card:hover{transform:translateY(-5px);box-shadow:0 15px 35px rgba(0,0,0,0.15);border-color:#feca57;}
+.card-icon{font-size:72px;text-align:center;margin-bottom:12px;}
+.card-title{font-size:24px;font-weight:bold;color:#ff5e9c;text-align:center;margin-bottom:10px;}
+.card-desc{font-size:14px;color:#666;text-align:center;line-height:1.6;margin-bottom:14px;min-height:64px;}
+.card-tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+.tag{font-size:12px;padding:4px 12px;background:#fff3cd;color:#ff9f43;border-radius:15px;font-weight:bold;}
+.tag.math{background:#cce5ff;color:#0066cc;}
+.tag.chinese{background:#ffd1e5;color:#ff5e9c;}
+.tag.time{background:#ffe0b3;color:#e67e22;}
+
+.coming-soon{background:rgba(255,255,255,0.6);border-radius:20px;padding:25px;margin-top:35px;text-align:center;color:#888;font-size:14px;line-height:1.8;border:2px dashed #ccc;}
+.coming-soon h3{color:#ff9f43;font-size:18px;margin-bottom:10px;}
+
+footer{text-align:center;margin-top:50px;padding:20px;color:#888;font-size:14px;line-height:1.8;}
+footer .privacy{background:rgba(255,255,255,0.7);padding:15px 25px;border-radius:15px;display:inline-block;max-width:600px;text-align:left;font-size:13px;color:#666;line-height:1.7;}
+
+@media(max-width:600px){
+  header h1{font-size:32px;}
+  .games-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎮 幼小衔接游戏小镇</h1>
+    <p>为即将上小学的孩子设计的<strong>趣味学习游戏</strong><br>认数字 · 学拼音 · 识时间</p>
+    <span class="age-tag">🎂 适合 5-7 岁 · 大班 ~ 一年级</span>
+  </header>
+
+  <div class="games-grid">
+    <a href="08-拼音小镇.html" class="game-card">
+      <div class="card-icon">🏘️</div>
+      <div class="card-title">拼音小镇</div>
+      <div class="card-desc">先学后考！6关解锁<br>带正确中文发音的零基础拼音课<br>单韵母→声母→复韵母→拼读</div>
+      <div class="card-tags"><span class="tag chinese">语文</span><span class="tag">⭐新</span></div>
+    </a>
+
+    <a href="07-算术小侦探.html" class="game-card">
+      <div class="card-icon">🔢</div>
+      <div class="card-title">算术小侦探</div>
+      <div class="card-desc">6个案件破解数字难题<br>每题剧情场景动态切换<br>加减+连环加+比大小（20以内）</div>
+      <div class="card-tags"><span class="tag math">数学</span><span class="tag">⭐新</span></div>
+    </a>
+
+    <a href="05-时间小侦探.html" class="game-card">
+      <div class="card-icon">🕵️</div>
+      <div class="card-title">时间小侦探</div>
+      <div class="card-desc">6位居民找你帮忙！<br>认时钟+识时间+生活案件<br>整时 · 半小时 · 5分钟</div>
+      <div class="card-tags"><span class="tag time">认知</span></div>
+    </a>
+  </div>
+
+  <div class="coming-soon">
+    <h3>🚧 更多游戏陆续上线中</h3>
+    🎈 英语 KB0 复习神器 · 🧠 专注力训练 · 🧱 字母乐高工坊
+  </div>
+
+  <footer>
+    <div class="privacy">
+      <strong>🔒 关于隐私：</strong>本站所有游戏都是<strong>纯前端</strong>设计，<br>
+      游戏进度只保存在你自己的浏览器里，<strong>不会上传任何数据</strong>，<br>
+      不同设备/不同浏览器的进度相互独立、互不干扰。
+    </div>
+    <p style="margin-top:20px;">💡 用 Chrome / Safari / Edge 浏览器打开效果最佳 · 支持手机/平板/电脑</p>
+  </footer>
+</div>
+</body>
+</html>

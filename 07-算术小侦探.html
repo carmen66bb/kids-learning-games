@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>小朋友的算术小侦探 🔢🕵️</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;font-family:'Arial',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;min-height:100vh}
+
+/* ====== 开始画面 ====== */
+#startScreen{position:fixed;inset:0;background:linear-gradient(135deg,#0d1b2a,#1b2838,#1a2e4a);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;transition:opacity .6s}
+#startScreen .detective-anim{font-size:90px;animation:detectiveBob .9s ease-in-out infinite alternate}
+@keyframes detectiveBob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-12px) rotate(4deg)}}
+#startScreen h1{font-size:36px;color:#57ddff;text-shadow:0 0 20px rgba(87,221,255,.5);margin:8px 0 4px}
+#startScreen .sub{font-size:16px;color:#8899bb;margin-bottom:22px}
+.btn-main{padding:16px 50px;font-size:24px;font-weight:bold;border:none;border-radius:50px;cursor:pointer;transition:transform .15s}
+.btn-main:hover,.btn-main:active{transform:scale(1.08)}
+#startBtn{background:linear-gradient(45deg,#57ddff,#5dff77);color:#1a1a2e;box-shadow:0 0 30px rgba(87,221,255,.4)}
+.howto{color:#667788;font-size:13px;margin-top:16px;text-align:center;line-height:1.7;max-width:320px}
+.story-intro{color:#aabbdd;font-size:14px;margin-bottom:16px;text-align:center;line-height:1.6;max-width:340px;background:rgba(255,255,255,.06);border-radius:12px;padding:12px 16px;border:1px solid rgba(87,221,255,.15)}
+
+/* ====== 小镇地图 ====== */
+#townScreen{position:fixed;inset:0;background:linear-gradient(180deg,#87CEEB 0%,#B3E5FC 40%,#81C784 60%,#66BB6A 100%);display:none;flex-direction:column;align-items:center;z-index:100;overflow:hidden}
+#townTop{width:100%;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.2);color:#fff;font-size:14px;font-weight:bold;backdrop-filter:blur(4px);z-index:5}
+#townTop .badge{background:rgba(87,221,255,.25);padding:4px 12px;border-radius:20px;color:#57ddff;font-size:13px}
+#townMap{flex:1;width:100%;position:relative;display:flex;align-items:center;justify-content:center}
+.town-location{position:absolute;cursor:pointer;text-align:center;transition:transform .2s,filter .2s;z-index:2}
+.town-location:active{transform:scale(1.1)!important}
+.town-location .icon{font-size:44px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+.town-location .name{font-size:11px;color:#333;font-weight:bold;margin-top:2px;background:rgba(255,255,255,.7);border-radius:8px;padding:2px 6px}
+.town-location.locked{filter:grayscale(.8) brightness(.6);pointer-events:none}
+.town-location.completed .icon{position:relative}
+.town-location.completed::after{content:'✅';position:absolute;top:-4px;right:-4px;font-size:16px}
+.town-location .alert{position:absolute;top:-8px;right:-8px;font-size:20px;animation:alertPulse 1s infinite}
+@keyframes alertPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+#mathRobot{position:absolute;font-size:60px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4));z-index:1}
+.progress-bar{width:80%;max-width:300px;height:10px;background:rgba(0,0,0,.2);border-radius:5px;margin:8px auto;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#57ddff,#5dff77);border-radius:5px;transition:width .5s}
+#townBottom{width:100%;padding:10px;text-align:center;background:rgba(0,0,0,.15);backdrop-filter:blur(4px);z-index:5}
+#townBottom .hint{font-size:13px;color:#fff}
+
+/* ====== 案件画面 ====== */
+#caseScreen{position:fixed;inset:0;background:linear-gradient(180deg,#ffecd2,#fcb69f 40%,#a1c4fd 100%);display:none;flex-direction:column;align-items:center;z-index:100;overflow-y:auto;overflow-x:hidden}
+#caseTop{width:100%;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.15);color:#fff;font-size:14px;font-weight:bold;backdrop-filter:blur(4px);flex-shrink:0}
+#caseTop .back-btn{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:16px;padding:6px 14px;border-radius:20px;cursor:pointer}
+
+/* NPC对话 */
+#dialogBox{width:92%;max-width:400px;background:rgba(255,255,255,.92);border-radius:16px;padding:14px 16px;margin:10px auto;box-shadow:0 4px 20px rgba(0,0,0,.15);position:relative;min-height:70px;flex-shrink:0}
+#dialogBox .npc-face{position:absolute;top:-24px;left:14px;font-size:40px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
+#dialogBox .npc-name{font-size:12px;color:#888;margin-left:36px;margin-bottom:4px}
+#dialogBox .npc-text{font-size:15px;color:#333;line-height:1.5;min-height:20px}
+
+/* 大数字展示区 */
+#mathDisplayArea{display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:92%;max-width:400px;margin:10px auto;padding:16px;background:rgba(255,255,255,.85);border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.1);min-height:120px;flex-shrink:0}
+.math-expression{font-size:48px;font-weight:bold;color:#333;text-align:center;letter-spacing:4px;line-height:1.3}
+.math-expression .op{color:#e74c3c;margin:0 8px}
+.math-expression .eq{color:#3498db;margin:0 8px}
+.math-expression .blank{display:inline-block;width:52px;height:52px;border-bottom:4px solid #ff9500;margin:0 4px;text-align:center;color:#ff9500;font-size:48px;line-height:52px;animation:blankPulse 1.5s ease-in-out infinite}
+@keyframes blankPulse{0%,100%{border-color:#ff9500}50%{border-color:#ffdd57}}
+
+/* 比大小专用 */
+.compare-area{display:flex;align-items:center;justify-content:center;gap:12px;font-size:56px;font-weight:bold;color:#333;width:100%}
+.compare-num{background:linear-gradient(135deg,#fff,#f0f0f0);border-radius:16px;padding:12px 24px;box-shadow:0 2px 10px rgba(0,0,0,.1);min-width:70px;text-align:center}
+.compare-sign{font-size:40px;color:#999;width:50px;text-align:center}
+
+/* 题目区 */
+#questionArea{width:92%;max-width:400px;text-align:center;margin:6px auto;flex-shrink:0}
+#questionText{font-size:18px;font-weight:bold;color:#333;margin-bottom:8px;text-shadow:0 1px 3px rgba(0,0,0,.1)}
+#choicesBox{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.choice-btn{padding:14px 26px;border-radius:14px;font-size:22px;font-weight:bold;border:3px solid rgba(0,0,0,.1);cursor:pointer;transition:transform .12s,box-shadow .12s;background:#fff;color:#333;min-width:70px}
+.choice-btn:active{transform:scale(1.08)}
+.choice-btn.correct{background:#4CAF50!important;color:#fff;border-color:#388E3C;box-shadow:0 0 20px rgba(76,175,80,.5)}
+.choice-btn.wrong{background:#f44336!important;color:#fff;border-color:#d32f2f;animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* 排序题 */
+#sortArea{display:flex;flex-direction:column;gap:8px;width:92%;max-width:400px;margin:6px auto;position:relative;min-height:50px}
+.sort-item{display:flex;align-items:center;gap:8px;padding:12px 14px;background:rgba(255,255,255,.92);border-radius:14px;cursor:grab;font-size:18px;font-weight:bold;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);border:2.5px solid transparent;position:relative;z-index:1;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:box-shadow .15s,border-color .15s,background .15s}
+.sort-item.dragging{opacity:.9;box-shadow:0 8px 30px rgba(0,0,0,.25);border-color:#ff9500;background:rgba(255,200,100,.2);z-index:100;transform:scale(1.04)}
+.sort-item.drag-over{border-color:#4CAF50;background:rgba(76,175,80,.1)}
+.sort-item .drag-handle{font-size:18px;color:#bbb;flex-shrink:0;margin-right:2px}
+.sort-item .num{background:#3498db;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;font-weight:bold}
+.sort-hint{text-align:center;font-size:13px;color:#888;margin:2px 0 4px;font-style:italic}
+
+/* 输入框 */
+.math-input{width:80px;height:55px;font-size:36px;font-weight:bold;text-align:center;border:3px solid #3498db;border-radius:14px;background:rgba(255,255,255,.9);color:#333;outline:none;-webkit-appearance:none}
+.math-input:focus{border-color:#ff9500;box-shadow:0 0 15px rgba(255,149,0,.3)}
+
+/* 提交/下一题 */
+#actionBar{width:92%;max-width:400px;display:flex;justify-content:center;gap:12px;margin:8px auto;padding-bottom:12px;flex-shrink:0}
+#nextQBtn,.action-btn{padding:10px 28px;border-radius:25px;font-size:16px;font-weight:bold;border:none;cursor:pointer;color:#fff;transition:transform .12s;display:none}
+#nextQBtn{background:linear-gradient(45deg,#ff9500,#ffdd57);color:#1a1a2e;box-shadow:0 0 15px rgba(255,149,0,.3)}
+#nextQBtn:active{transform:scale(1.08)}
+#submitMathBtn{padding:12px 32px;border-radius:25px;font-size:18px;font-weight:bold;border:none;cursor:pointer;background:linear-gradient(45deg,#4CAF50,#66BB6A);color:#fff;box-shadow:0 2px 10px rgba(76,175,80,.3);transition:transform .12s;display:none}
+#submitMathBtn:active{transform:scale(1.08)}
+
+/* 线索完成弹窗 */
+#caseCompleteOverlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:150}
+#caseCompleteOverlay .big-emoji{font-size:80px;animation:ccBob .5s ease-in-out infinite alternate}
+@keyframes ccBob{from{transform:scale(1)}to{transform:scale(1.1)}}
+#caseCompleteOverlay h2{font-size:26px;color:#57ddff;margin:8px 0}
+#caseCompleteOverlay .detail{font-size:16px;color:#aaa;margin:4px 0}
+#caseCompleteOverlay .clue{font-size:40px;margin:10px 0;animation:clueGlow 1s ease-in-out infinite alternate}
+@keyframes clueGlow{from{filter:drop-shadow(0 0 5px rgba(87,221,255,.3))}to{filter:drop-shadow(0 0 20px rgba(87,221,255,.8))}}
+#backToTownBtn{background:linear-gradient(45deg,#57ddff,#5dff77);color:#1a1a2e;box-shadow:0 0 20px rgba(87,221,255,.3);margin-top:12px}
+
+/* 最终通关 */
+#finalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:200}
+#finalOverlay .big-emoji{font-size:90px;animation:finalBob .6s ease-in-out infinite alternate}
+@keyframes finalBob{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.1) rotate(3deg)}}
+#finalOverlay h1{font-size:32px;color:#57ddff;margin:10px 0;text-shadow:0 0 20px rgba(87,221,255,.5)}
+#finalOverlay .sub{font-size:18px;color:#aaa;margin:4px 0}
+#finalOverlay .clues{font-size:36px;margin:12px 0;letter-spacing:8px}
+#replayBtn{background:linear-gradient(45deg,#57ddff,#5dff77);color:#1a1a2e;box-shadow:0 0 20px rgba(87,221,255,.3);margin-top:14px}
+
+/* 语音播报按钮 */
+.speak-btn{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#3498db,#2980b9);color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 2px 8px rgba(52,152,219,.3);transition:transform .12s;margin:4px 0;animation:speakPulse 2s ease-in-out infinite}
+.speak-btn:active{transform:scale(1.1)}
+@keyframes speakPulse{0%,100%{box-shadow:0 2px 8px rgba(52,152,219,.3)}50%{box-shadow:0 2px 16px rgba(52,152,219,.6)}}
+
+/* 浮动提示 */
+.game-popup{position:fixed;top:35%;left:50%;transform:translate(-50%,-50%);font-size:36px;font-weight:bold;color:#57ddff;text-shadow:0 0 15px rgba(87,221,255,.6);pointer-events:none;z-index:180;animation:popFloat .9s ease-out forwards}
+@keyframes popFloat{0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+
+/* 侦探笔记本 */
+#notebook{position:fixed;top:50px;right:10px;background:rgba(220,240,255,.95);border-radius:12px;padding:10px;box-shadow:0 4px 15px rgba(0,0,0,.2);z-index:10;width:100px;display:none;border:2px solid #3498db}
+#notebook .title{font-size:11px;color:#2c3e50;font-weight:bold;text-align:center;margin-bottom:6px}
+#notebook .clues{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+#notebook .clue-slot{width:28px;height:28px;border-radius:6px;background:rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;font-size:16px;border:1px dashed #ccc}
+#notebook .clue-slot.found{background:rgba(87,221,255,.3);border:1px solid #57ddff;animation:clueFound .3s ease}
+@keyframes clueFound{from{transform:scale(1.5)}to{transform:scale(1)}}
+@keyframes sceneFadeIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sceneBounce{0%{transform:scale(0.3) rotate(-15deg)}60%{transform:scale(1.15) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+</style>
+</head>
+<body>
+
+<!-- ====== 开始画面 ====== -->
+<div id="startScreen">
+  <div class="detective-anim">🤖</div>
+  <h1>算术小侦探</h1>
+  <div class="sub">小朋友的数字王国大冒险！</div>
+  <div class="story-intro">
+    🔢 数字王国的计算机器人突然坏了！<br>
+    糖果数不对、玩具分不清、宝藏找不到...<br>
+    快来帮小镇居民解决算术难题！🕵️
+  </div>
+  <button class="speak-btn" onclick="speakChinese('数字王国的计算机器人突然坏了！糖果数不对，玩具分不清，宝藏找不到。快来帮小镇居民解决算术难题！')" style="margin-bottom:10px">🔊 听听故事</button>
+  <button class="btn-main" id="startBtn">🔍 开始侦查！</button>
+  <button class="btn-main" id="continueBtn" style="display:none;background:linear-gradient(45deg,#4CAF50,#66BB6A);color:#fff;margin-top:8px;font-size:20px;padding:14px 44px;box-shadow:0 0 30px rgba(76,175,80,.4)">📂 继续上次的冒险</button>
+  <div id="saveInfo" style="display:none;color:#8899bb;font-size:13px;margin-top:6px;background:rgba(255,255,255,.06);border-radius:10px;padding:6px 14px">上次进度：已解决 0/6 个案件</div>
+  <button id="newGameBtn" style="display:none;background:none;border:1px solid rgba(255,255,255,.2);color:#667788;font-size:13px;padding:6px 18px;border-radius:16px;cursor:pointer;margin-top:4px">🔄 重新开始</button>
+  <div class="howto">
+    🔢 解答算术题 · 🧩 收集零件碎片<br>
+    收集6块零件 · 修好计算机器人！🤖
+  </div>
+</div>
+
+<!-- ====== 小镇地图 ====== -->
+<div id="townScreen">
+  <div id="townTop">
+    <span>🕵️ 算术小侦探</span>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge" id="detectiveRank">🔎 实习侦探</span>
+    </div>
+  </div>
+  <div id="townMap"></div>
+  <div id="townBottom">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="hint" id="townHint">点击闪烁的🔔求助信号，开始破案！</div>
+  </div>
+</div>
+
+<!-- ====== 侦探笔记本 ====== -->
+<div id="notebook">
+  <div class="title">🗒️ 零件碎片</div>
+  <div class="clues" id="clueSlots"></div>
+</div>
+
+<!-- ====== 案件画面 ====== -->
+<div id="caseScreen">
+  <div id="caseTop">
+    <button class="back-btn" id="backBtn">← 返回</button>
+    <span id="caseName">案件1</span>
+    <span id="caseProgress">1/5</span>
+  </div>
+  <div id="dialogBox">
+    <div class="npc-face" id="npcFace">🍬</div>
+    <div class="npc-name" id="npcName">糖果店老板</div>
+    <div class="npc-text" id="npcText"></div>
+    <button class="speak-btn" id="speakAgainBtn" onclick="replaySpeech()" style="position:absolute;bottom:8px;right:10px;padding:4px 10px;font-size:12px">🔊 再听一次</button>
+  </div>
+  <div id="mathDisplayArea"></div>
+  <div id="questionArea" style="display:none">
+    <div id="questionText"></div>
+    <div id="choicesBox"></div>
+  </div>
+  <div id="sortArea" style="display:none"></div>
+  <div id="actionBar">
+    <button id="submitMathBtn">✓ 确认答案</button>
+    <button id="nextQBtn">下一题 →</button>
+  </div>
+</div>
+
+<!-- ====== 案件完成弹窗 ====== -->
+<div id="caseCompleteOverlay">
+  <div class="big-emoji" id="ccEmoji">🎉</div>
+  <h2 id="ccTitle">案件解决！</h2>
+  <div class="detail" id="ccDetail">算术问题全搞定了！</div>
+  <div class="clue" id="ccClue">🧩</div>
+  <div class="detail">获得零件碎片！</div>
+  <button class="btn-main" id="backToTownBtn">🗺️ 回到小镇</button>
+</div>
+
+<!-- ====== 最终通关 ====== -->
+<div id="finalOverlay">
+  <div class="big-emoji">🏆</div>
+  <h1>机器人修好了！</h1>
+  <div class="sub">数字王国恢复正常了！🎉</div>
+  <div class="clues" id="finalClues">🧩🧩🧩🧩🧩🧩</div>
+  <div class="sub" id="finalRank">👑 算术大师</div>
+  <button class="btn-main" id="replayBtn">🔄 再玩一次</button>
+</div>
+
+<script>
+// ============================================================
+// 🕵️ 算术小侦探 — 小朋友的数字王国大冒险
+// ============================================================
+
+const el = id => document.getElementById(id);
+
+// ===== 🔊 音效系统 =====
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTick() {
+  ensureAudio();
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sine'; o.frequency.value = 800;
+  g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+  o.start(); o.stop(audioCtx.currentTime + 0.08);
+}
+
+function playCorrect() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  [523, 659, 784].forEach((f, i) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.12, now + i * 0.1);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.2);
+    o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.2);
+  });
+}
+
+function playWrong() {
+  ensureAudio();
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sawtooth'; o.frequency.value = 200;
+  g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+  o.start(); o.stop(audioCtx.currentTime + 0.3);
+}
+
+function playGear() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  for (let i = 0; i < 4; i++) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'triangle'; o.frequency.value = 300 + i * 80;
+    g.gain.setValueAtTime(0.08, now + i * 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.1);
+    o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.1);
+  }
+}
+
+function playBell() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  [440, 554, 659].forEach((f, i) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.15, now + i * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.3 + 0.6);
+    o.start(now + i * 0.3); o.stop(now + i * 0.3 + 0.6);
+  });
+}
+
+function playFanfare() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  [523, 659, 784, 1047, 784, 1047].forEach((f, i) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.08, now + i * 0.15);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.25);
+    o.start(now + i * 0.15); o.stop(now + i * 0.15 + 0.25);
+  });
+}
+
+function playDialogue() {
+  ensureAudio();
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sine'; o.frequency.value = 350 + Math.random() * 200;
+  g.gain.setValueAtTime(0.04, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+  o.start(); o.stop(audioCtx.currentTime + 0.05);
+}
+
+// ===== 🗣️ 中文语音播报系统 =====
+let lastSpokenText = '';
+function speakChinese(text, onEnd) {
+  if (!('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
+  speechSynthesis.cancel();
+  const clean = text.replace(/[🍬🧸🍳🏝️🚀🤖🔔🧩🎉🎆💥⚡🔧🔩🔋💡🔌🔑✓✅❌🔊🔢🕵️👑🦸💪📦⭐🎈🌟🍭🍫🎂🧁🍪🍰🐒🦊🐻🐰🐸🎪🎭🤡🎵💬⏰🔍]/g, '').trim();
+  if (!clean) { if (onEnd) onEnd(); return; }
+  lastSpokenText = text;
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.15;
+  const voices = speechSynthesis.getVoices();
+  const zhVoice = voices.find(v => v.lang.startsWith('zh')) || null;
+  if (zhVoice) u.voice = zhVoice;
+  if (onEnd) u.onend = onEnd;
+  speechSynthesis.speak(u);
+}
+
+function replaySpeech() { if (lastSpokenText) speakChinese(lastSpokenText); }
+
+if ('speechSynthesis' in window) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
+
+// ===== 游戏状态 =====
+let casesCompleted = [false, false, false, false, false, false];
+let cluesFound = [false, false, false, false, false, false];
+const CLUE_EMOJIS = ['⚡', '🔧', '🔩', '💡', '🔋', '🔌'];
+const CLUE_NAMES = ['电路板', '扳手', '螺丝', '灯泡', '电池', '插头'];
+let currentCase = -1;
+let currentQ = 0;
+let totalErrors = 0;
+let caseErrors = 0;
+
+// ===== 💾 存档系统 =====
+const SAVE_KEY = 'zhezhe_math_detective_save';
+
+function saveProgress() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      casesCompleted, cluesFound, totalErrors,
+      savedAt: new Date().toISOString(), version: 1
+    }));
+  } catch (e) {}
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data && Array.isArray(data.casesCompleted) && data.casesCompleted.length === 6) {
+      casesCompleted = data.casesCompleted;
+      cluesFound = data.cluesFound || [false, false, false, false, false, false];
+      totalErrors = data.totalErrors || 0;
+      return true;
+    }
+    return false;
+  } catch (e) { return false; }
+}
+
+function clearProgress() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+function hasSavedProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    return data && Array.isArray(data.casesCompleted) && data.casesCompleted.some(Boolean);
+  } catch (e) { return false; }
+}
+
+// ===== 随机出题工具 =====
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 生成选项（含正确答案 + 干扰项）
+function makeChoices(correct, count = 3, min = 0, max = 20) {
+  const opts = new Set([correct]);
+  let tries = 0;
+  while (opts.size < count && tries < 50) {
+    let wrong;
+    // 生成相近的干扰项
+    if (Math.random() < 0.6) {
+      wrong = correct + randInt(-3, 3);
+    } else {
+      wrong = randInt(min, max);
+    }
+    if (wrong !== correct && wrong >= min && wrong <= max) opts.add(wrong);
+    tries++;
+  }
+  // 如果没够，补充
+  while (opts.size < count) opts.add(randInt(min, max));
+  return shuffle([...opts]);
+}
+
+// ===== 生成各案件题目 =====
+// ⭐ 升级版：每题带剧情递进 + 迷你场景切换（scene 字段控制背景渐变 + bigEmoji 巨型场景图）
+
+function generateCase1Questions() {
+  // 🍬 糖果店剧情：进货→陈列→来客→打包→结账（五幕剧情）
+  const a1 = randInt(3,8), b1 = randInt(2,8);
+  const total2 = a1 + b1;
+  const sold3 = randInt(2, Math.min(5, total2-2));
+  const kid4 = randInt(2,4), each4 = randInt(1,2);
+  const free5 = randInt(1,3);
+  return [
+    {type:'mathChoice', scene:'#fff0f5', bigEmoji:'🍭', sceneLabel:'第一幕 · 早上进货',
+     prompt:`早上糖果店有 ${a1} 颗棒棒糖🍭，进货又来了 ${b1} 颗，现在一共有几颗？`,
+     expression:`${a1} + ${b1} = ?`, answer:a1+b1, choices:makeChoices(a1+b1,3,2,20)},
+
+    {type:'mathChoice', scene:'#ffe8d6', bigEmoji:'🍫', sceneLabel:'第二幕 · 摆上货架',
+     prompt:`陈列了 ${total2} 颗糖，老板把 ${sold3} 颗摆到顶层货架🪜上，剩下的放底层，底层有几颗？`,
+     expression:`${total2} - ${sold3} = ?`, answer:total2-sold3, choices:makeChoices(total2-sold3,3,0,20)},
+
+    {type:'mathChoice', scene:'#fde2e4', bigEmoji:'🧒', sceneLabel:'第三幕 · 小朋友来啦',
+     prompt:`来了 ${kid4} 个小朋友🧒，每人买 ${each4} 颗糖，老板一共卖了几颗？`,
+     expression:`${kid4} × ${each4} = ${kid4*each4}（即 ${Array(kid4).fill(each4).join(' + ')}）`,
+     answer:kid4*each4, choices:makeChoices(kid4*each4,3,1,12)},
+
+    {type:'mathChoice', scene:'#f9c8d9', bigEmoji:'🎁', sceneLabel:'第四幕 · 老板送惊喜',
+     prompt:`老板又送了每个小朋友 ${free5} 颗免费糖🎁，${kid4} 个小朋友一共拿到几颗免费糖？`,
+     expression:`${kid4} 个 × ${free5} 颗 = ?`, answer:kid4*free5, choices:makeChoices(kid4*free5,3,1,15)},
+
+    {type:'compare', scene:'#fcd5ce', bigEmoji:'🧮', sceneLabel:'最终 · 一天结算',
+     prompt:'晚上结账啦！早上卖出 vs 下午卖出 哪个更多？',
+     numA:kid4*each4, numB:kid4*free5,
+     answer:(kid4*each4)>(kid4*free5)?0:1}
+  ];
+}
+
+function generateCase2Questions() {
+  // 🧸 玩具店剧情：盘点→借出→修理→打折→年终
+  const t1 = randInt(12,18);
+  const out2 = randInt(3,6);
+  const broken3 = randInt(1,3);
+  const sale4a = randInt(2,5), sale4b = randInt(2,5);
+  return [
+    {type:'mathChoice', scene:'#cfe2f3', bigEmoji:'🧸', sceneLabel:'第一幕 · 早上盘点',
+     prompt:`早上盘点：玩具架上有 ${t1} 个布娃娃🧸，被孩子拿走玩了 ${out2} 个，架上还剩几个？`,
+     expression:`${t1} - ${out2} = ?`, answer:t1-out2, choices:makeChoices(t1-out2,3,0,20)},
+
+    {type:'mathChoice', scene:'#d4e4f7', bigEmoji:'🚗', sceneLabel:'第二幕 · 找出坏玩具',
+     prompt:`店里还有 ${t1-out2+5} 辆小汽车🚗，其中 ${broken3} 辆轮子掉了要送修，能正常卖的有几辆？`,
+     expression:`${t1-out2+5} - ${broken3} = ?`, answer:t1-out2+5-broken3, choices:makeChoices(t1-out2+5-broken3,3,2,20)},
+
+    {type:'mathChoice', scene:'#e0d4f7', bigEmoji:'🛠️', sceneLabel:'第三幕 · 修理回来',
+     prompt:`师傅把 ${broken3} 辆车修好送回来了🛠️，再加上原本剩的 ${t1-out2+5-broken3} 辆，一共有几辆能卖？`,
+     expression:`${broken3} + ${t1-out2+5-broken3} = ?`, answer:t1-out2+5, choices:makeChoices(t1-out2+5,3,3,20)},
+
+    {type:'mathChoice', scene:'#f7d4d4', bigEmoji:'🏷️', sceneLabel:'第四幕 · 打折大甩卖',
+     prompt:`打折日来啦🏷️！上午卖了 ${sale4a} 个，下午卖了 ${sale4b} 个，一天总共卖了几个？`,
+     expression:`${sale4a} + ${sale4b} = ?`, answer:sale4a+sale4b, choices:makeChoices(sale4a+sale4b,3,2,15)},
+
+    {type:'compare', scene:'#d4f7e7', bigEmoji:'📊', sceneLabel:'最终 · 上下午对比',
+     prompt:'上午 vs 下午，哪一段卖得更多？',
+     numA:sale4a, numB:sale4b, answer:sale4a>sale4b?0:1}
+  ];
+}
+
+function generateCase3Questions() {
+  // 🍳 魔法厨房剧情：备菜→搅拌→烤箱→装盘→开餐
+  const trios = [
+    {names:['🥚 鸡蛋','🥛 牛奶','🍓 草莓'], emoji:'🥣', label:'蛋奶莓果浓汤'},
+    {names:['🍎 苹果','🍌 香蕉','🍊 橘子'], emoji:'🥗', label:'三色水果沙拉'},
+    {names:['🥕 胡萝卜','🥦 西兰花','🌽 玉米'], emoji:'🍲', label:'彩虹蔬菜锅'},
+    {names:['🍞 面包','🧀 奶酪','🍅 番茄'], emoji:'🥪', label:'三层小三明治'},
+    {names:['🍇 葡萄','🫐 蓝莓','🍒 樱桃'], emoji:'🍰', label:'三莓夹心蛋糕'}
+  ];
+  const scenes = ['#fff9e6','#fff3cd','#ffe5d0','#ffe0e0','#f0e6ff'];
+  const labels = ['第一幕 · 切配食材','第二幕 · 大锅搅拌','第三幕 · 进烤箱','第四幕 · 装盘配菜','最终 · 大餐上桌'];
+  const qs = [];
+  for (let i = 0; i < 5; i++) {
+    const trio = trios[i];
+    const a = randInt(1,6), b = randInt(1, Math.min(7, 18-a)), c = randInt(1, Math.min(6, 20-a-b));
+    qs.push({
+      type:'mathChoice', scene:scenes[i], bigEmoji:trio.emoji, sceneLabel:labels[i],
+      prompt:`${labels[i]}：今天做「${trio.label}」，放了 ${a} 个${trio.names[0]}、${b} 个${trio.names[1]}、${c} 个${trio.names[2]}，一共放了几个食材？`,
+      expression:`${a} + ${b} + ${c} = ?`,
+      answer:a+b+c,
+      choices:makeChoices(a+b+c,3,3,20)
+    });
+  }
+  return qs;
+}
+
+function generateCase4Questions() {
+  // 🏝️ 宝藏岛剧情：登岛→开锁→拐角→分宝→选大宝
+  // 1. 大小比较（密码锁第一关）
+  const a1=randInt(5,18); let b1; do{b1=randInt(5,18);}while(b1===a1);
+  // 2. 大小比较（密码锁第二关）
+  const a2=randInt(5,18); let b2; do{b2=randInt(5,18);}while(b2===a2);
+  // 3. 三数找最大（拐角宝石）
+  const gems = []; while(gems.length<3){const n=randInt(2,19); if(!gems.includes(n))gems.push(n);}
+  const maxG = Math.max(...gems);
+  // 4. 排序题（按金币数分队伍）
+  const team=[]; while(team.length<4){const n=randInt(1,19); if(!team.includes(n))team.push(n);}
+  const sorted=[...team].sort((a,b)=>a-b);
+  // 5. 最终找最大宝箱
+  const chests=[]; while(chests.length<4){const n=randInt(10,20); if(!chests.includes(n))chests.push(n);}
+  const maxC = Math.max(...chests);
+
+  return [
+    {type:'compare', scene:'#ffe5b4', bigEmoji:'🔐', sceneLabel:'第一幕 · 第一道密码门',
+     prompt:'宝藏岛的第一道密码门！哪边的数字大就先打开哪边！',
+     numA:a1, numB:b1, answer:a1>b1?0:1},
+
+    {type:'compare', scene:'#ffd4a3', bigEmoji:'🚪', sceneLabel:'第二幕 · 第二道密码门',
+     prompt:'又一道门！哪个数字更大？',
+     numA:a2, numB:b2, answer:a2>b2?0:1},
+
+    {type:'mathChoice', scene:'#f4d6a0', bigEmoji:'💎', sceneLabel:'第三幕 · 拐角的宝石',
+     prompt:`拐角有 3 颗发光宝石💎，写着数字 ${gems[0]}、${gems[1]}、${gems[2]}，哪一颗最贵（数字最大）？`,
+     expression:`${gems.join(' , ')}`, answer:maxG, choices:shuffle([...gems])},
+
+    {type:'sort', scene:'#e6c896', bigEmoji:'⚔️',  sceneLabel:'第四幕 · 海盗排队领金币',
+     prompt:'4个海盗按金币数从少到多排队！',
+     items:shuffle(sorted.map((n,i)=>({text:`${n}`,order:i,value:n})))},
+
+    {type:'mathChoice', scene:'#d4a574', bigEmoji:'🏆', sceneLabel:'最终 · 4个宝箱选最大',
+     prompt:`最后一关！4个宝箱写着 ${chests.join('、')}，选数字最大的那个！`,
+     expression:`${chests.join(' , ')}`, answer:maxC, choices:shuffle([...chests])}
+  ];
+}
+
+function generateCase5Questions() {
+  // 🚀 太空站剧情：发射→对接→维修→远航→归航
+  const need1=randInt(12,18), have1=randInt(3,8), miss1=need1-have1;
+  const fuel2=randInt(13,19), left2=randInt(2,6), used2=fuel2-left2;
+  const a3=randInt(2,6), b3=randInt(2,6), c3=randInt(2,6);
+  const sum3=a3+b3+c3;
+  const planets4=[]; while(planets4.length<3){const n=randInt(5,18); if(!planets4.includes(n))planets4.push(n);}
+  const minP=Math.min(...planets4);
+  const final5=randInt(10,18), back5=randInt(2,6), need5=final5-back5;
+
+  return [
+    {type:'mathChoice', scene:'#e6e6fa', bigEmoji:'🚀', sceneLabel:'第一幕 · 火箭发射',
+     prompt:`太空船需要 ${need1} 个能量块⚡，仓库已经有 ${have1} 个，还要补充几个才能发射？`,
+     expression:`${have1} + ? = ${need1}`, answer:miss1, choices:makeChoices(miss1,3,1,15)},
+
+    {type:'mathChoice', scene:'#d6d6f5', bigEmoji:'🛰️', sceneLabel:'第二幕 · 空间站对接',
+     prompt:`飞船有 ${fuel2} 桶燃料🛢️，对接空间站用掉一些后还剩 ${left2} 桶，用了几桶？`,
+     expression:`${fuel2} - ? = ${left2}`, answer:used2, choices:makeChoices(used2,3,1,18)},
+
+    {type:'mathChoice', scene:'#c5c5e8', bigEmoji:'👨‍🚀', sceneLabel:'第三幕 · 三舱集结',
+     prompt:`3 个舱位的宇航员👨‍🚀集合：1号舱 ${a3} 人，2号舱 ${b3} 人，3号舱 ${c3} 人，一共几人？`,
+     expression:`${a3} + ${b3} + ${c3} = ?`, answer:sum3, choices:makeChoices(sum3,3,5,20)},
+
+    {type:'mathChoice', scene:'#b5b5db', bigEmoji:'🪐', sceneLabel:'第四幕 · 3星球选最近',
+     prompt:`远航！3 个星球🪐距离分别是 ${planets4[0]}、${planets4[1]}、${planets4[2]} 光年，选最近（数字最小）的去！`,
+     expression:`${planets4.join(' , ')}`, answer:minP, choices:shuffle([...planets4])},
+
+    {type:'mathChoice', scene:'#a5a5d0', bigEmoji:'🌍', sceneLabel:'最终 · 平安返回地球',
+     prompt:`归航！飞船要走完 ${final5} 光年🌍，已经走了 ${back5} 光年，还剩几光年到家？`,
+     expression:`${final5} - ${back5} = ?`, answer:need5, choices:makeChoices(need5,3,1,18)}
+  ];
+}
+
+function generateCase6Questions() {
+  // 🤖 修理机器人终极考核（5种题型大集合）
+  const a1=randInt(5,12), b1=randInt(3,8);
+  const a2=randInt(12,19), b2=randInt(3,a2-2);
+  const a3=randInt(2,6), b3=randInt(2,6), c3=randInt(1,Math.min(6,20-a3-b3));
+  const na=randInt(5,18); let nb; do{nb=randInt(5,18);}while(nb===na);
+  const total5=randInt(10,19), part5=randInt(2,total5-2), miss5=total5-part5;
+
+  return [
+    {type:'mathChoice', scene:'#e3f2fd', bigEmoji:'⚙️', sceneLabel:'诊断 1/5 · 加法核心',
+     prompt:`机器人的第一道诊断题：${a1} + ${b1} = ?`,
+     expression:`${a1} + ${b1} = ?`, answer:a1+b1, choices:makeChoices(a1+b1,3,5,20)},
+
+    {type:'mathChoice', scene:'#bbdefb', bigEmoji:'🔧', sceneLabel:'诊断 2/5 · 减法芯片',
+     prompt:`第二道诊断题：${a2} - ${b2} = ?`,
+     expression:`${a2} - ${b2} = ?`, answer:a2-b2, choices:makeChoices(a2-b2,3,1,18)},
+
+    {type:'mathChoice', scene:'#90caf9', bigEmoji:'🔩', sceneLabel:'诊断 3/5 · 连环加',
+     prompt:`第三道：${a3} + ${b3} + ${c3} = ?`,
+     expression:`${a3} + ${b3} + ${c3} = ?`, answer:a3+b3+c3, choices:makeChoices(a3+b3+c3,3,3,20)},
+
+    {type:'compare', scene:'#64b5f6', bigEmoji:'⚡', sceneLabel:'诊断 4/5 · 电量比较',
+     prompt:'第四道诊断：哪个电量数字更大？',
+     numA:na, numB:nb, answer:na>nb?0:1},
+
+    {type:'mathChoice', scene:'#42a5f5', bigEmoji:'🤖', sceneLabel:'诊断 5/5 · 最终修复',
+     prompt:`最后一道！机器人需要 ${total5} 颗电池🔋，已经有 ${part5} 颗，还差几颗？`,
+     expression:`${part5} + ? = ${total5}`, answer:miss5, choices:makeChoices(miss5,3,1,18)}
+  ];
+}
+
+// ===== 案件数据 =====
+const CASE_TEMPLATES = [
+  {
+    name: '案件1：糖果店的订单',
+    npc: '🍬', npcName: '糖果店老板',
+    scene: '#ffecd2',
+    intro: '计算机器人坏了以后，我的糖果数目全搞混了！小侦探，帮我算算清楚吧！',
+    complete: '太棒了！糖果数目对上了！生意可以正常做了！🍭',
+    clue: 0,
+    genQuestions: generateCase1Questions
+  },
+  {
+    name: '案件2：玩具店的库存',
+    npc: '🧸', npcName: '玩具店店长',
+    scene: '#d4e6f1',
+    intro: '玩具卖了好多，但库存数对不上了！你能帮我算出还剩多少吗？',
+    complete: '库存搞清楚了！谢谢你，小侦探！🧸',
+    clue: 1,
+    genQuestions: generateCase2Questions
+  },
+  {
+    name: '案件3：魔法厨房的食谱',
+    npc: '🍳', npcName: '魔法厨师',
+    scene: '#d5f5e3',
+    intro: '我的魔法食谱上有好多食材，但数字全变成问号了！帮我把它们加起来！',
+    complete: '食谱复原了！魔法大餐马上就好！🧁🎂',
+    clue: 2,
+    genQuestions: generateCase3Questions
+  },
+  {
+    name: '案件4：宝藏岛的密码',
+    npc: '🏝️', npcName: '海盗船长',
+    scene: '#fde9d9',
+    intro: '宝箱的密码锁需要你比较数字大小才能打开！最聪明的侦探才能找到宝藏！',
+    complete: '宝箱打开了！里面全是闪闪发光的金币！🏆💰',
+    clue: 3,
+    genQuestions: generateCase4Questions
+  },
+  {
+    name: '案件5：太空站的任务',
+    npc: '🚀', npcName: '宇航员队长',
+    scene: '#e8daef',
+    intro: '太空站的控制面板需要输入正确的算术答案才能启动！这可是高级任务！',
+    complete: '控制面板恢复正常！太空站安全了！🚀✨',
+    clue: 4,
+    genQuestions: generateCase5Questions
+  },
+  {
+    name: '案件6：修理计算机器人！',
+    npc: '🤖', npcName: '机器人博士',
+    scene: 'linear-gradient(180deg,#e3f2fd,#bbdefb)',
+    intro: '你已经收集了所有零件！现在来修好计算机器人吧！需要通过最终诊断测试！',
+    complete: '计算机器人修好了！！嗡嗡嗡——它又能算数了！数字王国恢复和平！🎉🤖',
+    clue: 5,
+    genQuestions: generateCase6Questions
+  }
+];
+
+// 每次进入案件时动态生成题目
+let CASES = [];
+function initCases() {
+  CASES = CASE_TEMPLATES.map(t => ({
+    ...t,
+    questions: t.genQuestions()
+  }));
+}
+initCases();
+
+// ===== 小镇地图 =====
+const LOCATIONS = [
+  { emoji: '🍬', name: '糖果店', x: 18, y: 28 },
+  { emoji: '🧸', name: '玩具店', x: 72, y: 22 },
+  { emoji: '🍳', name: '魔法厨房', x: 15, y: 62 },
+  { emoji: '🏝️', name: '宝藏岛', x: 75, y: 58 },
+  { emoji: '🚀', name: '太空站', x: 22, y: 85 },
+  { emoji: '🤖', name: '机器人工坊', x: 46, y: 50 },
+];
+
+function buildTown() {
+  const map = el('townMap');
+  map.innerHTML = '';
+
+  // 装饰
+  map.innerHTML += '<div style="position:absolute;top:6%;left:15%;font-size:35px;opacity:.6;animation:cloudDrift 20s linear infinite">☁️</div>';
+  map.innerHTML += '<div style="position:absolute;top:3%;right:12%;font-size:28px;opacity:.5;animation:cloudDrift 15s linear infinite reverse">☁️</div>';
+  map.innerHTML += '<div style="position:absolute;top:2%;right:25%;font-size:40px">🌟</div>';
+
+  // 小树
+  [30, 50, 65, 85].forEach(x => {
+    map.innerHTML += `<div style="position:absolute;left:${x}%;top:${40 + Math.random()*20}%;font-size:22px;opacity:.5">🌳</div>`;
+  });
+
+  LOCATIONS.forEach((loc, i) => {
+    const div = document.createElement('div');
+    div.className = 'town-location';
+    if (i === 5) {
+      div.className += casesCompleted.filter(Boolean).length >= 5 ? '' : ' locked';
+    } else if (i > 0 && !casesCompleted[i - 1] && i !== findNextCase()) {
+      div.className += ' locked';
+    }
+    if (casesCompleted[i]) div.className += ' completed';
+
+    div.style.left = loc.x + '%';
+    div.style.top = loc.y + '%';
+    div.style.transform = 'translate(-50%,-50%)';
+    div.innerHTML = `<div class="icon">${loc.emoji}</div><div class="name">${loc.name}</div>`;
+
+    if (!casesCompleted[i] && (i === findNextCase() || (i === 5 && casesCompleted.filter(Boolean).length >= 5))) {
+      div.innerHTML += '<div class="alert">🔔</div>';
+      div.classList.remove('locked');
+    }
+
+    div.onclick = () => {
+      if (div.classList.contains('locked')) return;
+      if (casesCompleted[i]) { gamePopup('已经解决了！✅'); return; }
+      enterCase(i);
+    };
+    map.appendChild(div);
+  });
+
+  const done = casesCompleted.filter(Boolean).length;
+  el('progressFill').style.width = (done / 6 * 100) + '%';
+  el('townHint').textContent = done >= 6 ? '🎉 所有案件都解决了！机器人修好了！' :
+    `已解决 ${done}/6 个案件 · ${done < 5 ? '点击🔔开始下一个案件！' : '去修理机器人吧！'}`;
+
+  let rank = '🔎 实习侦探';
+  if (done >= 5) rank = '👑 算术大师';
+  else if (done >= 3) rank = '🦸 超级侦探';
+  else if (done >= 1) rank = '🕵️ 初级侦探';
+  el('detectiveRank').textContent = rank;
+
+  updateNotebook();
+}
+
+function findNextCase() {
+  for (let i = 0; i < 5; i++) {
+    if (!casesCompleted[i]) return i;
+  }
+  return 5;
+}
+
+function updateNotebook() {
+  const slots = el('clueSlots');
+  slots.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const s = document.createElement('div');
+    s.className = 'clue-slot' + (cluesFound[i] ? ' found' : '');
+    s.textContent = cluesFound[i] ? CLUE_EMOJIS[i] : '?';
+    slots.appendChild(s);
+  }
+}
+
+// ===== 进入案件 =====
+function enterCase(idx) {
+  currentCase = idx;
+  currentQ = 0;
+  caseErrors = 0;
+
+  // 每次进入重新生成该案件的题目（保持新鲜感）
+  CASES[idx].questions = CASE_TEMPLATES[idx].genQuestions();
+
+  const c = CASES[idx];
+  el('townScreen').style.display = 'none';
+  el('caseScreen').style.display = 'flex';
+  el('notebook').style.display = 'block';
+
+  if (c.scene.includes('gradient')) {
+    el('caseScreen').style.background = c.scene;
+  } else {
+    el('caseScreen').style.background = `linear-gradient(180deg, ${c.scene}, #f5f5f5)`;
+  }
+  el('caseName').textContent = c.name;
+  el('npcFace').textContent = c.npc;
+  el('npcName').textContent = c.npcName;
+
+  typeText(c.intro, () => {
+    speakChinese(c.intro);
+    setTimeout(() => loadQuestion(), 600);
+  });
+}
+
+// ===== 打字机效果 =====
+let typeTimer = null;
+function typeText(text, cb) {
+  const box = el('npcText');
+  box.innerHTML = '';
+  let i = 0;
+  clearInterval(typeTimer);
+  typeTimer = setInterval(() => {
+    if (i < text.length) {
+      box.textContent = text.substring(0, i + 1);
+      if (i % 3 === 0) playDialogue();
+      i++;
+    } else {
+      clearInterval(typeTimer);
+      if (cb) setTimeout(cb, 300);
+    }
+  }, 40);
+}
+
+// ===== 加载题目 =====
+function loadQuestion() {
+  const c = CASES[currentCase];
+  if (currentQ >= c.questions.length) {
+    completeCase();
+    return;
+  }
+
+  const q = c.questions[currentQ];
+  el('caseProgress').textContent = `${currentQ + 1}/${c.questions.length}`;
+
+  // ⭐ 每题切换迷你场景：背景渐变 + 巨型场景图 + 场景标签
+  if (q.scene) {
+    el('caseScreen').style.background = `linear-gradient(180deg, ${q.scene}, #f5f5f5)`;
+    el('caseScreen').style.transition = 'background 0.6s';
+  }
+  // 在 NPC 上方插入"场景巨型图 + 标签"
+  const sceneBox = el('miniSceneBox') || (() => {
+    const div = document.createElement('div');
+    div.id = 'miniSceneBox';
+    div.style.cssText = 'text-align:center;margin:8px 0 4px;animation:sceneFadeIn 0.5s;';
+    const npcBox = el('npcFace').parentElement;
+    npcBox.parentElement.insertBefore(div, npcBox);
+    return div;
+  })();
+  if (q.bigEmoji || q.sceneLabel) {
+    sceneBox.innerHTML = `
+      <div style="font-size:56px;line-height:1;animation:sceneBounce 0.6s;">${q.bigEmoji || ''}</div>
+      <div style="display:inline-block;margin-top:6px;padding:4px 14px;background:rgba(255,255,255,0.85);border-radius:20px;font-size:14px;font-weight:bold;color:#5a4a3a;box-shadow:0 2px 6px rgba(0,0,0,0.1);">${q.sceneLabel || ''}</div>
+    `;
+    sceneBox.style.display = 'block';
+    // 重新触发动画
+    sceneBox.style.animation = 'none';
+    void sceneBox.offsetWidth;
+    sceneBox.style.animation = 'sceneFadeIn 0.5s';
+  } else {
+    sceneBox.style.display = 'none';
+  }
+
+  // 隐藏所有交互区
+  el('questionArea').style.display = 'none';
+  el('sortArea').style.display = 'none';
+  el('mathDisplayArea').style.display = 'none';
+  el('nextQBtn').style.display = 'none';
+  el('submitMathBtn').style.display = 'none';
+
+  switch (q.type) {
+    case 'mathChoice': loadMathChoice(q); break;
+    case 'compare': loadCompare(q); break;
+    case 'sort': loadSort(q); break;
+  }
+}
+
+// ===== 题型：算术选择题 =====
+function loadMathChoice(q) {
+  typeText(q.prompt, () => {
+    speakChinese(q.prompt);
+
+    // 显示算式
+    el('mathDisplayArea').style.display = 'flex';
+    const expr = q.expression;
+    el('mathDisplayArea').innerHTML = `<div class="math-expression">${formatExpression(expr)}</div>`;
+
+    // 显示选项
+    el('questionArea').style.display = 'block';
+    el('questionText').textContent = '选择正确答案：';
+    const box = el('choicesBox');
+    box.innerHTML = '';
+    const colors = ['#ffcdd2', '#c8e6c9', '#bbdefb', '#fff9c4'];
+    q.choices.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = opt;
+      btn.style.background = colors[i % colors.length];
+      btn.onclick = () => handleMathChoice(opt, q.answer, box);
+      box.appendChild(btn);
+    });
+  });
+}
+
+function formatExpression(expr) {
+  return expr
+    .replace(/\+/g, '<span class="op">+</span>')
+    .replace(/\-/g, '<span class="op">−</span>')
+    .replace(/\=/g, '<span class="eq">=</span>')
+    .replace(/\?/g, '<span class="blank">?</span>');
+}
+
+function handleMathChoice(picked, correct, container) {
+  const btns = container.querySelectorAll('.choice-btn');
+  btns.forEach(b => b.style.pointerEvents = 'none');
+
+  if (picked === correct) {
+    // 找到正确按钮并高亮
+    btns.forEach(b => { if (parseInt(b.textContent) === correct || b.textContent == correct) b.classList.add('correct'); });
+    playCorrect();
+    gamePopup('✅ 正确！');
+    speakChinese('正确，真聪明！');
+    currentQ++;
+    setTimeout(() => {
+      el('questionArea').style.display = 'none';
+      el('mathDisplayArea').style.display = 'none';
+      loadQuestion();
+    }, 900);
+  } else {
+    btns.forEach(b => { if (b.textContent == picked) b.classList.add('wrong'); });
+    playWrong();
+    caseErrors++;
+    totalErrors++;
+    gamePopup('❌ 再想想～');
+    speakChinese('不对哦，再想想！');
+    setTimeout(() => {
+      btns.forEach(b => { b.classList.remove('wrong'); b.style.pointerEvents = 'auto'; });
+    }, 700);
+  }
+}
+
+// ===== 题型：比大小 =====
+function loadCompare(q) {
+  typeText(q.prompt, () => {
+    speakChinese(`${q.numA} 和 ${q.numB}，哪个更大？`);
+
+    el('mathDisplayArea').style.display = 'flex';
+    el('mathDisplayArea').innerHTML = `
+      <div class="compare-area">
+        <div class="compare-num">${q.numA}</div>
+        <div class="compare-sign">?</div>
+        <div class="compare-num">${q.numB}</div>
+      </div>
+    `;
+
+    el('questionArea').style.display = 'block';
+    el('questionText').textContent = '哪个数字更大？点击它！';
+    const box = el('choicesBox');
+    box.innerHTML = '';
+
+    [q.numA, q.numB].forEach((num, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = num;
+      btn.style.background = i === 0 ? '#ffcdd2' : '#bbdefb';
+      btn.style.fontSize = '28px';
+      btn.style.minWidth = '80px';
+      btn.onclick = () => {
+        const btns = box.querySelectorAll('.choice-btn');
+        btns.forEach(b => b.style.pointerEvents = 'none');
+
+        if (i === q.answer) {
+          btn.classList.add('correct');
+          playCorrect();
+          // 更新比较符号
+          const sign = q.numA > q.numB ? '>' : '<';
+          el('mathDisplayArea').querySelector('.compare-sign').textContent = sign;
+          gamePopup('✅ 正确！');
+          speakChinese(`对！${Math.max(q.numA, q.numB)} 比 ${Math.min(q.numA, q.numB)} 大！`);
+          currentQ++;
+          setTimeout(() => {
+            el('questionArea').style.display = 'none';
+            el('mathDisplayArea').style.display = 'none';
+            loadQuestion();
+          }, 1000);
+        } else {
+          btn.classList.add('wrong');
+          playWrong();
+          caseErrors++;
+          totalErrors++;
+          gamePopup('❌ 再想想～');
+          speakChinese('不对哦，仔细比一比！');
+          setTimeout(() => {
+            btn.classList.remove('wrong');
+            btns.forEach(b => b.style.pointerEvents = 'auto');
+          }, 700);
+        }
+      };
+      box.appendChild(btn);
+    });
+  });
+}
+
+// ===== 题型：排序（拖拽排序 — 触摸/鼠标都支持）=====
+function loadSort(q) {
+  el('mathDisplayArea').style.display = 'none';
+  typeText(q.prompt, () => {
+    speakChinese(q.prompt);
+    el('sortArea').style.display = 'flex';
+    const area = el('sortArea');
+    area.innerHTML = '';
+
+    // 打乱顺序
+    let shuffled = q.items.map((item, i) => ({ ...item, origIdx: i }));
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    let currentOrder = shuffled.map(s => s.origIdx);
+
+    let dragIdx = -1;
+    let itemRects = [];
+
+    function getItemElements() { return area.querySelectorAll('.sort-item'); }
+
+    function renderSort() {
+      area.innerHTML = '';
+      const hint = document.createElement('div');
+      hint.className = 'sort-hint';
+      hint.textContent = '👆 按住拖动可以调换顺序哦～';
+      area.appendChild(hint);
+
+      currentOrder.forEach((origI, pos) => {
+        const item = q.items[origI];
+        const div = document.createElement('div');
+        div.className = 'sort-item';
+        div.setAttribute('data-pos', pos);
+        const displayText = item.value !== undefined ? `🔢 ${item.value}` : item.text;
+        div.innerHTML = `<span class="drag-handle">☰</span><div class="num">${pos + 1}</div> ${displayText}`;
+
+        div.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          dragStart(pos, e.touches[0].clientY, div);
+        }, { passive: false });
+        div.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          dragStart(pos, e.clientY, div);
+        });
+
+        area.appendChild(div);
+      });
+
+      const checkBtn = document.createElement('button');
+      checkBtn.style.cssText = 'padding:12px 32px;border-radius:25px;font-size:16px;font-weight:bold;border:none;cursor:pointer;background:linear-gradient(45deg,#4CAF50,#66BB6A);color:#fff;margin-top:8px;align-self:center;box-shadow:0 2px 10px rgba(76,175,80,.3)';
+      checkBtn.textContent = '✓ 检查顺序';
+      checkBtn.onclick = () => {
+        const isCorrect = currentOrder.every((origI, pos) => q.items[origI].order === pos);
+        if (isCorrect) {
+          playCorrect();
+          gamePopup('✅ 排序正确！');
+          speakChinese('排序正确，太棒了！');
+          currentQ++;
+          setTimeout(() => {
+            el('sortArea').style.display = 'none';
+            loadQuestion();
+          }, 900);
+        } else {
+          playWrong();
+          caseErrors++;
+          totalErrors++;
+          gamePopup('❌ 顺序不对哦，再调整一下！');
+          speakChinese('顺序不太对哦，再拖动调整一下吧！');
+        }
+      };
+      area.appendChild(checkBtn);
+    }
+
+    function dragStart(pos, clientY, elem) {
+      dragIdx = pos;
+      const items = getItemElements();
+      itemRects = [];
+      items.forEach((it, i) => {
+        const r = it.getBoundingClientRect();
+        itemRects.push({ top: r.top, bottom: r.bottom, mid: (r.top + r.bottom) / 2, idx: i });
+      });
+      elem.classList.add('dragging');
+      playTick();
+
+      const onMove = (e) => {
+        const y = e.touches ? e.touches[0].clientY : e.clientY;
+        dragMove(y);
+      };
+      const onEnd = () => {
+        dragEnd();
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('touchend', onEnd);
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onEnd);
+      };
+      document.addEventListener('touchmove', onMove, { passive: false });
+      document.addEventListener('touchend', onEnd);
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onEnd);
+    }
+
+    function dragMove(clientY) {
+      if (dragIdx === -1) return;
+      const items = getItemElements();
+      items.forEach(it => it.classList.remove('drag-over'));
+      let targetPos = dragIdx;
+      for (let i = 0; i < itemRects.length; i++) {
+        if (i === dragIdx) continue;
+        if (clientY < itemRects[i].mid && i < dragIdx) { targetPos = i; break; }
+        if (clientY > itemRects[i].mid && i > dragIdx) { targetPos = i; }
+      }
+      if (targetPos !== dragIdx && items[targetPos]) {
+        items[targetPos].classList.add('drag-over');
+      }
+    }
+
+    function dragEnd() {
+      if (dragIdx === -1) return;
+      const items = getItemElements();
+      let targetPos = -1;
+      items.forEach((it, i) => { if (it.classList.contains('drag-over')) targetPos = i; });
+      if (targetPos !== -1 && targetPos !== dragIdx) {
+        const moved = currentOrder.splice(dragIdx, 1)[0];
+        currentOrder.splice(targetPos, 0, moved);
+        playTick();
+      }
+      dragIdx = -1;
+      renderSort();
+    }
+
+    renderSort();
+  });
+}
+
+// ===== 案件完成 =====
+function completeCase() {
+  const c = CASES[currentCase];
+  playBell();
+
+  typeText(c.complete, () => {
+    setTimeout(() => {
+      casesCompleted[currentCase] = true;
+      cluesFound[c.clue] = true;
+      saveProgress();
+
+      el('ccEmoji').textContent = '🎉';
+      el('ccTitle').textContent = `${c.name} 解决！`;
+      el('ccDetail').textContent = caseErrors === 0 ? '零失误！完美侦查！🌟' : `答错了${caseErrors}次，但还是解决了！`;
+      el('ccClue').textContent = CLUE_EMOJIS[c.clue];
+      el('caseCompleteOverlay').style.display = 'flex';
+      playFanfare();
+      speakChinese(caseErrors === 0 ? `${c.name}解决了！零失误，完美侦查！` : `${c.name}解决了！获得了零件碎片！`);
+
+      if (casesCompleted.every(Boolean)) {
+        el('backToTownBtn').textContent = '🎆 查看大结局！';
+      }
+    }, 500);
+  });
+}
+
+// ===== 返回小镇 =====
+el('backToTownBtn').onclick = () => {
+  el('caseCompleteOverlay').style.display = 'none';
+  el('caseScreen').style.display = 'none';
+  el('notebook').style.display = 'none';
+
+  if (casesCompleted.every(Boolean)) {
+    showFinalWin();
+  } else {
+    el('townScreen').style.display = 'flex';
+    buildTown();
+  }
+};
+
+el('backBtn').onclick = () => {
+  clearInterval(typeTimer);
+  el('caseScreen').style.display = 'none';
+  el('notebook').style.display = 'none';
+  el('townScreen').style.display = 'flex';
+  buildTown();
+};
+
+// ===== 最终通关 =====
+function showFinalWin() {
+  el('finalOverlay').style.display = 'flex';
+  el('finalClues').textContent = CLUE_EMOJIS.join(' ');
+  let rank = totalErrors === 0 ? '👑 算术大师 · 零失误！' :
+    totalErrors <= 3 ? '🦸 超级侦探！' : '🕵️ 优秀侦探！';
+  el('finalRank').textContent = rank;
+  speakChinese('恭喜！计算机器人修好了！数字王国恢复正常了！你是最棒的算术小侦探！');
+
+  setTimeout(() => {
+    playBell();
+    setTimeout(() => playBell(), 800);
+    setTimeout(() => playBell(), 1600);
+  }, 500);
+  playFanfare();
+}
+
+el('replayBtn').onclick = () => {
+  casesCompleted = [false, false, false, false, false, false];
+  cluesFound = [false, false, false, false, false, false];
+  totalErrors = 0;
+  clearProgress();
+  initCases(); // 重新生成题目
+  el('finalOverlay').style.display = 'none';
+  el('townScreen').style.display = 'flex';
+  buildTown();
+};
+
+// ===== 浮动提示 =====
+function gamePopup(txt) {
+  const d = document.createElement('div');
+  d.className = 'game-popup';
+  d.textContent = txt;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 900);
+}
+
+// ===== 开始游戏 =====
+function startGame(isNewGame) {
+  if (isNewGame) {
+    casesCompleted = [false, false, false, false, false, false];
+    cluesFound = [false, false, false, false, false, false];
+    totalErrors = 0;
+    clearProgress();
+    initCases();
+  }
+  ensureAudio();
+  el('startScreen').style.opacity = '0';
+  setTimeout(() => {
+    el('startScreen').style.display = 'none';
+    el('townScreen').style.display = 'flex';
+    buildTown();
+  }, 500);
+}
+
+el('startBtn').onclick = () => startGame(true);
+
+if (el('continueBtn')) {
+  el('continueBtn').onclick = () => startGame(false);
+}
+
+if (el('newGameBtn')) {
+  el('newGameBtn').onclick = () => {
+    if (confirm('确定要重新开始吗？之前的进度会被清空哦！')) {
+      startGame(true);
+    }
+  };
+}
+
+// ===== 初始化 =====
+if (hasSavedProgress()) {
+  loadProgress();
+  const done = casesCompleted.filter(Boolean).length;
+  el('continueBtn').style.display = 'block';
+  el('saveInfo').style.display = 'block';
+  el('saveInfo').textContent = `上次进度：已解决 ${done}/6 个案件`;
+  el('newGameBtn').style.display = 'block';
+  el('startBtn').style.display = 'none';
+}
+
+// 阻止触摸滚动（在小镇和开始画面上）
+document.addEventListener('touchmove', e => {
+  // 允许在案件画面中滚动
+  if (el('caseScreen').style.display === 'flex') return;
+  e.preventDefault();
+}, { passive: false });
+
+// CSS 动画补充
+const style = document.createElement('style');
+style.textContent = `
+@keyframes cloudDrift {
+  from { transform: translateX(-100px); }
+  to { transform: translateX(calc(100vw + 100px)); }
+}
+`;
+document.head.appendChild(style);
+</script>
+</body>
+</html>

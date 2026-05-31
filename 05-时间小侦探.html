@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>小朋友的时间小侦探 🕵️</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;font-family:'Arial',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;min-height:100vh}
+
+/* ====== 开始画面 ====== */
+#startScreen{position:fixed;inset:0;background:linear-gradient(135deg,#0d1b2a,#1b2838,#2d1b4e);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;transition:opacity .6s}
+#startScreen .detective-anim{font-size:90px;animation:detectiveBob .9s ease-in-out infinite alternate}
+@keyframes detectiveBob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-12px) rotate(4deg)}}
+#startScreen h1{font-size:38px;color:#ffdd57;text-shadow:0 0 20px rgba(255,221,87,.5);margin:8px 0 4px}
+#startScreen .sub{font-size:16px;color:#8899bb;margin-bottom:22px}
+.btn-main{padding:16px 50px;font-size:24px;font-weight:bold;border:none;border-radius:50px;cursor:pointer;transition:transform .15s}
+.btn-main:hover,.btn-main:active{transform:scale(1.08)}
+#startBtn{background:linear-gradient(45deg,#ffdd57,#ff9500);color:#1a1a2e;box-shadow:0 0 30px rgba(255,221,87,.4)}
+.howto{color:#667788;font-size:13px;margin-top:16px;text-align:center;line-height:1.7;max-width:320px}
+.story-intro{color:#aabbdd;font-size:14px;margin-bottom:16px;text-align:center;line-height:1.6;max-width:340px;background:rgba(255,255,255,.06);border-radius:12px;padding:12px 16px;border:1px solid rgba(255,221,87,.15)}
+
+/* ====== 小镇地图 ====== */
+#townScreen{position:fixed;inset:0;background:linear-gradient(180deg,#87CEEB 0%,#B3E5FC 40%,#81C784 60%,#66BB6A 100%);display:none;flex-direction:column;align-items:center;z-index:100;overflow:hidden}
+#townTop{width:100%;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.2);color:#fff;font-size:14px;font-weight:bold;backdrop-filter:blur(4px);z-index:5}
+#townTop .badge{background:rgba(255,221,87,.25);padding:4px 12px;border-radius:20px;color:#ffdd57;font-size:13px}
+#townMap{flex:1;width:100%;position:relative;display:flex;align-items:center;justify-content:center}
+.town-location{position:absolute;cursor:pointer;text-align:center;transition:transform .2s,filter .2s;z-index:2}
+.town-location:active{transform:scale(1.1)!important}
+.town-location .icon{font-size:44px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+.town-location .name{font-size:11px;color:#333;font-weight:bold;margin-top:2px;background:rgba(255,255,255,.7);border-radius:8px;padding:2px 6px}
+.town-location.locked{filter:grayscale(.8) brightness(.6);pointer-events:none}
+.town-location.completed .icon{position:relative}
+.town-location.completed::after{content:'✅';position:absolute;top:-4px;right:-4px;font-size:16px}
+.town-location .alert{position:absolute;top:-8px;right:-8px;font-size:20px;animation:alertPulse 1s infinite}
+@keyframes alertPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+#clockTower{position:absolute;font-size:60px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4));z-index:1}
+.progress-bar{width:80%;max-width:300px;height:10px;background:rgba(0,0,0,.2);border-radius:5px;margin:8px auto;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#ffdd57,#ff9500);border-radius:5px;transition:width .5s}
+#townBottom{width:100%;padding:10px;text-align:center;background:rgba(0,0,0,.15);backdrop-filter:blur(4px);z-index:5}
+#townBottom .hint{font-size:13px;color:#fff}
+
+/* ====== 案件画面 ====== */
+#caseScreen{position:fixed;inset:0;background:linear-gradient(180deg,#ffecd2,#fcb69f 40%,#a1c4fd 100%);display:none;flex-direction:column;align-items:center;z-index:100;overflow:hidden}
+#caseTop{width:100%;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.15);color:#fff;font-size:14px;font-weight:bold;backdrop-filter:blur(4px)}
+#caseTop .back-btn{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:16px;padding:6px 14px;border-radius:20px;cursor:pointer}
+
+/* NPC对话 */
+#dialogBox{width:92%;max-width:400px;background:rgba(255,255,255,.92);border-radius:16px;padding:14px 16px;margin:10px auto;box-shadow:0 4px 20px rgba(0,0,0,.15);position:relative;min-height:70px}
+#dialogBox .npc-face{position:absolute;top:-24px;left:14px;font-size:40px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
+#dialogBox .npc-name{font-size:12px;color:#888;margin-left:36px;margin-bottom:4px}
+#dialogBox .npc-text{font-size:15px;color:#333;line-height:1.5;min-height:20px}
+#dialogBox .npc-text .cursor{animation:blink .6s infinite;color:#ff9500}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* 时钟区域 */
+#clockArea{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%}
+#clockCanvas{border-radius:50%;box-shadow:0 0 30px rgba(0,0,0,.15);background:#fff}
+
+/* 题目区 */
+#questionArea{width:92%;max-width:400px;text-align:center;margin:6px auto}
+#questionText{font-size:18px;font-weight:bold;color:#333;margin-bottom:8px;text-shadow:0 1px 3px rgba(0,0,0,.1)}
+#choicesBox{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.choice-btn{padding:10px 22px;border-radius:14px;font-size:16px;font-weight:bold;border:3px solid rgba(0,0,0,.1);cursor:pointer;transition:transform .12s,box-shadow .12s;background:#fff;color:#333}
+.choice-btn:active{transform:scale(1.08)}
+.choice-btn.correct{background:#4CAF50!important;color:#fff;border-color:#388E3C;box-shadow:0 0 20px rgba(76,175,80,.5)}
+.choice-btn.wrong{background:#f44336!important;color:#fff;border-color:#d32f2f;animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* 排序题 */
+#sortArea{display:flex;flex-direction:column;gap:8px;width:92%;max-width:400px;margin:6px auto;position:relative;min-height:50px}
+.sort-item{display:flex;align-items:center;gap:8px;padding:12px 14px;background:rgba(255,255,255,.92);border-radius:14px;cursor:grab;font-size:15px;font-weight:bold;color:#333;box-shadow:0 2px 10px rgba(0,0,0,.12);border:2.5px solid transparent;position:relative;z-index:1;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:box-shadow .15s,border-color .15s,background .15s}
+.sort-item.dragging{opacity:.9;box-shadow:0 8px 30px rgba(0,0,0,.25);border-color:#ff9500;background:rgba(255,200,100,.2);z-index:100;transform:scale(1.04)}
+.sort-item.drag-over{border-color:#4CAF50;background:rgba(76,175,80,.1)}
+.sort-item .drag-handle{font-size:18px;color:#bbb;flex-shrink:0;margin-right:2px}
+.sort-item .num{background:#ff9500;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;font-weight:bold}
+
+/* 拨钟按钮 */
+#clockControls{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.clock-btn{width:54px;height:54px;border-radius:50%;font-size:22px;font-weight:bold;border:3px solid rgba(0,0,0,.1);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s}
+.clock-btn:active{transform:scale(1.12)}
+.clock-btn.hour-btn{background:linear-gradient(135deg,#e74c3c,#c0392b);color:#fff}
+.clock-btn.min-btn{background:linear-gradient(135deg,#3498db,#2980b9);color:#fff}
+#confirmClockBtn{padding:10px 30px;border-radius:25px;font-size:16px;font-weight:bold;border:none;cursor:pointer;background:linear-gradient(45deg,#4CAF50,#66BB6A);color:#fff;box-shadow:0 0 15px rgba(76,175,80,.3);transition:transform .12s}
+#confirmClockBtn:active{transform:scale(1.08)}
+
+/* 连线题 */
+#matchArea{display:flex;gap:10px;width:92%;max-width:400px;margin:6px auto;justify-content:center}
+.match-col{display:flex;flex-direction:column;gap:8px;align-items:center}
+.match-item{padding:8px 14px;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;transition:transform .12s,box-shadow .12s;background:rgba(255,255,255,.85);color:#333;border:2px solid transparent;min-width:80px;text-align:center}
+.match-item:active{transform:scale(1.06)}
+.match-item.selected{border-color:#ff9500;background:rgba(255,149,0,.15);box-shadow:0 0 10px rgba(255,149,0,.3)}
+.match-item.matched{background:#4CAF50;color:#fff;border-color:#388E3C;pointer-events:none}
+.match-arrow{display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px;color:#999}
+
+/* 提交/下一题 */
+#actionBar{width:92%;max-width:400px;display:flex;justify-content:center;gap:12px;margin:8px auto;padding-bottom:12px}
+#nextQBtn,.action-btn{padding:10px 28px;border-radius:25px;font-size:16px;font-weight:bold;border:none;cursor:pointer;color:#fff;transition:transform .12s;display:none}
+#nextQBtn{background:linear-gradient(45deg,#ff9500,#ffdd57);color:#1a1a2e;box-shadow:0 0 15px rgba(255,149,0,.3)}
+#nextQBtn:active{transform:scale(1.08)}
+
+/* 线索完成弹窗 */
+#caseCompleteOverlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:150}
+#caseCompleteOverlay .big-emoji{font-size:80px;animation:ccBob .5s ease-in-out infinite alternate}
+@keyframes ccBob{from{transform:scale(1)}to{transform:scale(1.1)}}
+#caseCompleteOverlay h2{font-size:26px;color:#ffdd57;margin:8px 0}
+#caseCompleteOverlay .detail{font-size:16px;color:#aaa;margin:4px 0}
+#caseCompleteOverlay .clue{font-size:40px;margin:10px 0;animation:clueGlow 1s ease-in-out infinite alternate}
+@keyframes clueGlow{from{filter:drop-shadow(0 0 5px rgba(255,221,87,.3))}to{filter:drop-shadow(0 0 20px rgba(255,221,87,.8))}}
+#backToTownBtn{background:linear-gradient(45deg,#ffdd57,#ff9500);color:#1a1a2e;box-shadow:0 0 20px rgba(255,221,87,.3);margin-top:12px}
+
+/* 最终通关 */
+#finalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:200}
+#finalOverlay .big-emoji{font-size:90px;animation:finalBob .6s ease-in-out infinite alternate}
+@keyframes finalBob{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.1) rotate(3deg)}}
+#finalOverlay h1{font-size:32px;color:#ffdd57;margin:10px 0;text-shadow:0 0 20px rgba(255,221,87,.5)}
+#finalOverlay .sub{font-size:18px;color:#aaa;margin:4px 0}
+#finalOverlay .clues{font-size:36px;margin:12px 0;letter-spacing:8px}
+#replayBtn{background:linear-gradient(45deg,#57ddff,#5dff77);color:#1a1a2e;box-shadow:0 0 20px rgba(87,221,255,.3);margin-top:14px}
+
+/* 语音播报按钮 */
+.speak-btn{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#ff9500,#ffcc02);color:#1a1a2e;border:none;border-radius:20px;padding:6px 14px;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 2px 8px rgba(255,149,0,.3);transition:transform .12s;margin:4px 0;animation:speakPulse 2s ease-in-out infinite}
+.speak-btn:active{transform:scale(1.1)}
+@keyframes speakPulse{0%,100%{box-shadow:0 2px 8px rgba(255,149,0,.3)}50%{box-shadow:0 2px 16px rgba(255,149,0,.6)}}
+.speak-btn.speaking{animation:none;background:linear-gradient(135deg,#4CAF50,#66BB6A)}
+.sort-hint{text-align:center;font-size:13px;color:#888;margin:2px 0 4px;font-style:italic}
+
+/* 浮动提示 */
+.game-popup{position:fixed;top:35%;left:50%;transform:translate(-50%,-50%);font-size:36px;font-weight:bold;color:#ffdd57;text-shadow:0 0 15px rgba(255,221,87,.6);pointer-events:none;z-index:180;animation:popFloat .9s ease-out forwards}
+@keyframes popFloat{0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+
+/* 侦探笔记本 */
+#notebook{position:fixed;top:50px;right:10px;background:rgba(255,248,220,.95);border-radius:12px;padding:10px;box-shadow:0 4px 15px rgba(0,0,0,.2);z-index:10;width:100px;display:none;border:2px solid #deb887}
+#notebook .title{font-size:11px;color:#8B4513;font-weight:bold;text-align:center;margin-bottom:6px}
+#notebook .clues{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+#notebook .clue-slot{width:28px;height:28px;border-radius:6px;background:rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;font-size:16px;border:1px dashed #ccc}
+#notebook .clue-slot.found{background:rgba(255,221,87,.3);border:1px solid #ffdd57;animation:clueFound .3s ease}
+@keyframes clueFound{from{transform:scale(1.5)}to{transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<!-- ====== 开始画面 ====== -->
+<div id="startScreen">
+  <div class="detective-anim">🕵️</div>
+  <h1>时间小侦探</h1>
+  <div class="sub">小朋友的时间认知大冒险！</div>
+  <div class="story-intro">
+    ⏰ 时间小镇的大钟突然坏了！<br>
+    面包师半夜烤面包，邮递员深夜送信...<br>
+    快来帮小镇居民找回正确的时间！🔍
+  </div>
+  <button class="speak-btn" onclick="speakChinese('时间小镇的大钟突然坏了！面包师半夜烤面包，邮递员深夜送信。快来帮小镇居民找回正确的时间！')" style="margin-bottom:10px">🔊 听听故事</button>
+  <button class="btn-main" id="startBtn">🔍 开始侦查！</button>
+  <button class="btn-main" id="continueBtn" style="display:none;background:linear-gradient(45deg,#4CAF50,#66BB6A);color:#fff;margin-top:8px;font-size:20px;padding:14px 44px;box-shadow:0 0 30px rgba(76,175,80,.4)">📂 继续上次的冒险</button>
+  <div id="saveInfo" style="display:none;color:#8899bb;font-size:13px;margin-top:6px;background:rgba(255,255,255,.06);border-radius:10px;padding:6px 14px">上次进度：已解决 0/6 个案件</div>
+  <button id="newGameBtn" style="display:none;background:none;border:1px solid rgba(255,255,255,.2);color:#667788;font-size:13px;padding:6px 18px;border-radius:16px;cursor:pointer;margin-top:4px">🔄 重新开始</button>
+  <div class="howto">
+    🕐 拨动时钟 · 🧩 解决时间谜题<br>
+    🧩 收集6块线索碎片 · 修好大钟！
+  </div>
+</div>
+
+<!-- ====== 小镇地图 ====== -->
+<div id="townScreen">
+  <div id="townTop">
+    <span>🕵️ 时间小侦探</span>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge" id="detectiveRank">🔎 实习侦探</span>
+    </div>
+  </div>
+  <div id="townMap"></div>
+  <div id="townBottom">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="hint" id="townHint">点击闪烁的🔔求助信号，开始破案！</div>
+  </div>
+</div>
+
+<!-- ====== 侦探笔记本 ====== -->
+<div id="notebook">
+  <div class="title">🗒️ 线索碎片</div>
+  <div class="clues" id="clueSlots"></div>
+</div>
+
+<!-- ====== 案件画面 ====== -->
+<div id="caseScreen">
+  <div id="caseTop">
+    <button class="back-btn" id="backBtn">← 返回</button>
+    <span id="caseName">案件1</span>
+    <span id="caseProgress">1/5</span>
+  </div>
+  <div id="dialogBox">
+    <div class="npc-face" id="npcFace">👨‍🍳</div>
+    <div class="npc-name" id="npcName">面包师大叔</div>
+    <div class="npc-text" id="npcText"></div>
+    <button class="speak-btn" id="speakAgainBtn" onclick="replaySpeech()" style="position:absolute;bottom:8px;right:10px;padding:4px 10px;font-size:12px">🔊 再听一次</button>
+  </div>
+  <div id="clockArea">
+    <canvas id="clockCanvas" width="220" height="220"></canvas>
+    <div id="clockControls" style="display:none">
+      <button class="clock-btn hour-btn" id="hourMinus">◀</button>
+      <button class="clock-btn hour-btn" id="hourPlus">▶</button>
+      <span style="color:#666;font-size:12px;display:flex;align-items:center">时</span>
+      <button class="clock-btn min-btn" id="minMinus">◀</button>
+      <button class="clock-btn min-btn" id="minPlus">▶</button>
+      <span style="color:#666;font-size:12px;display:flex;align-items:center">分</span>
+    </div>
+    <button id="confirmClockBtn" style="display:none">✓ 确认时间</button>
+  </div>
+  <div id="questionArea" style="display:none">
+    <div id="questionText"></div>
+    <div id="choicesBox"></div>
+  </div>
+  <div id="sortArea" style="display:none"></div>
+  <div id="matchArea" style="display:none"></div>
+  <div id="actionBar">
+    <button id="nextQBtn">下一题 →</button>
+  </div>
+</div>
+
+<!-- ====== 案件完成弹窗 ====== -->
+<div id="caseCompleteOverlay">
+  <div class="big-emoji" id="ccEmoji">🎉</div>
+  <h2 id="ccTitle">案件解决！</h2>
+  <div class="detail" id="ccDetail">面包师终于能准时烤面包了！</div>
+  <div class="clue" id="ccClue">🧩</div>
+  <div class="detail">获得线索碎片！</div>
+  <button class="btn-main" id="backToTownBtn">🗺️ 回到小镇</button>
+</div>
+
+<!-- ====== 最终通关 ====== -->
+<div id="finalOverlay">
+  <div class="big-emoji">🏆</div>
+  <h1>大钟修好了！</h1>
+  <div class="sub">时间小镇恢复正常了！🎉</div>
+  <div class="clues" id="finalClues">🧩🧩🧩🧩🧩🧩</div>
+  <div class="sub" id="finalRank">👑 时间大师</div>
+  <button class="btn-main" id="replayBtn">🔄 再玩一次</button>
+</div>
+
+<script>
+// ============================================================
+// 🕵️ 时间小侦探 — 小朋友的时间认知大冒险
+// ============================================================
+
+const el = id => document.getElementById(id);
+
+// ===== 🔊 音效系统（Web Audio API 生成，无需外部文件）=====
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTick() {
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sine'; o.frequency.value = 800;
+  g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+  o.start(); o.stop(audioCtx.currentTime + 0.08);
+}
+
+function playCorrect() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  [523, 659, 784].forEach((f, i) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.12, now + i * 0.1);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.2);
+    o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.2);
+  });
+}
+
+function playWrong() {
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sawtooth'; o.frequency.value = 200;
+  g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+  o.start(); o.stop(audioCtx.currentTime + 0.3);
+}
+
+function playGear() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  for (let i = 0; i < 4; i++) {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'triangle'; o.frequency.value = 300 + i * 80;
+    g.gain.setValueAtTime(0.08, now + i * 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.1);
+    o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.1);
+  }
+}
+
+function playBell() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  [440, 554, 659].forEach((f, i) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.15, now + i * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.3 + 0.6);
+    o.start(now + i * 0.3); o.stop(now + i * 0.3 + 0.6);
+  });
+}
+
+function playFanfare() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  const notes = [523, 659, 784, 1047, 784, 1047];
+  notes.forEach((f, i) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.08, now + i * 0.15);
+    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.25);
+    o.start(now + i * 0.15); o.stop(now + i * 0.15 + 0.25);
+  });
+}
+
+function playDialogue() {
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sine';
+  o.frequency.value = 350 + Math.random() * 200;
+  g.gain.setValueAtTime(0.04, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+  o.start(); o.stop(audioCtx.currentTime + 0.05);
+}
+
+function speakEnglish(text) {
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.8; u.pitch = 1.1;
+    speechSynthesis.speak(u);
+  }
+}
+
+// ===== 🗣️ 中文语音播报系统 =====
+let lastSpokenText = '';
+function speakChinese(text, onEnd) {
+  if (!('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
+  speechSynthesis.cancel(); // 停止之前的朗读
+  const clean = text.replace(/[🍞📮🏫🦁🚂🏰🏃📖☕🔢🍚🐘🐧⚙️🔧🔔📐🔑✓✅❌🔊⏰🔍🕐🧩🎉🎆👨‍🍳👩‍🏫🦸👑🕵️📬🐾🎺💬]/g, '').trim();
+  if (!clean) { if (onEnd) onEnd(); return; }
+  lastSpokenText = text;
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'zh-CN';
+  u.rate = 0.85;
+  u.pitch = 1.15;
+  // 尝试选一个中文语音
+  const voices = speechSynthesis.getVoices();
+  const zhVoice = voices.find(v => v.lang.startsWith('zh')) || null;
+  if (zhVoice) u.voice = zhVoice;
+  if (onEnd) u.onend = onEnd;
+  speechSynthesis.speak(u);
+}
+
+function replaySpeech() {
+  if (lastSpokenText) speakChinese(lastSpokenText);
+}
+
+// 确保语音列表加载（有些浏览器需要异步获取）
+if ('speechSynthesis' in window) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
+
+// ===== 游戏状态 =====
+let casesCompleted = [false, false, false, false, false, false];
+let cluesFound = [false, false, false, false, false, false];
+const CLUE_EMOJIS = ['⚙️', '🔧', '🔢', '🔔', '📐', '🔑'];
+const CLUE_NAMES = ['齿轮碎片', '指针碎片', '表盘碎片', '数字碎片', '铃铛碎片', '钥匙碎片'];
+let currentCase = -1;
+let currentQ = 0;
+let totalErrors = 0;
+let caseErrors = 0;
+
+// ===== 💾 游戏进度存档系统 =====
+const SAVE_KEY = 'zhezhe_time_detective_save';
+
+function saveProgress() {
+  try {
+    const saveData = {
+      casesCompleted: casesCompleted,
+      cluesFound: cluesFound,
+      totalErrors: totalErrors,
+      savedAt: new Date().toISOString(),
+      version: 1
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch (e) {
+    // localStorage不可用时静默失败
+  }
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data && Array.isArray(data.casesCompleted) && data.casesCompleted.length === 6) {
+      casesCompleted = data.casesCompleted;
+      cluesFound = data.cluesFound || [false, false, false, false, false, false];
+      totalErrors = data.totalErrors || 0;
+      return true;
+    }
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
+function clearProgress() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch (e) {}
+}
+
+function hasSavedProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    // 只有真的有完成过至少一个案件才算有存档
+    return data && Array.isArray(data.casesCompleted) && data.casesCompleted.some(Boolean);
+  } catch (e) {
+    return false;
+  }
+}
+
+// ===== 时钟状态 =====
+let clockHour = 12, clockMinute = 0;
+let clockInteractive = false;
+const clockCv = el('clockCanvas');
+const clockCtx = clockCv.getContext('2d');
+
+// ===== 案件数据 =====
+const CASES = [
+  // 案件1：花店奶奶的浇花钟（认识整点）
+  {
+    name: '案件1：花店奶奶的浇花钟',
+    npc: '🌷', npcName: '花店奶奶',
+    scene: '#ffe4f0',
+    intro: '我每天早上6点要给花浇水，可我的钟被时间怪兽弄乱了！小侦探，快帮帮我！',
+    complete: '太棒了！花朵们终于能按时喝水了！🌻🌹🌸',
+    clue: 0,
+    questions: [
+      { type: 'setClock', prompt: '帮花店奶奶把钟拨到 6:00 (六点整)', targetH: 6, targetM: 0 },
+      { type: 'setClock', prompt: '关门时间是 8:00 (八点整)，拨好时钟！', targetH: 8, targetM: 0 },
+      { type: 'readClock', prompt: '这个钟面显示的是几点？', showH: 4, showM: 0,
+        options: ['4:00', '8:00', '2:00'], answer: 0 },
+      { type: 'readClock', prompt: '这个钟面显示的是几点？', showH: 10, showM: 0,
+        options: ['2:00', '10:00', '12:00'], answer: 1 },
+      { type: 'readClock', prompt: '下午来了一批新鲜玫瑰，看看钟面是几点到的？', showH: 2, showM: 0,
+        options: ['12:00', '3:00', '2:00'], answer: 2 },
+    ]
+  },
+  // 案件2：消防员的值班表（认识半点）
+  {
+    name: '案件2：消防员的值班表',
+    npc: '🚒', npcName: '消防员大哥',
+    scene: '#ffd6d6',
+    intro: '我的值班表上写着9点半交班，但这个钟我看不懂半点！帮帮忙！',
+    complete: '太好了！值班时间搞清楚了，消防车随时出发！🚒💨',
+    clue: 1,
+    questions: [
+      { type: 'setClock', prompt: '帮消防员拨到 9:30 (九点半)', targetH: 9, targetM: 30 },
+      { type: 'setClock', prompt: '下午巡逻时间是 4:30 (四点半)', targetH: 4, targetM: 30 },
+      { type: 'readClock', prompt: '这个钟面是几点几分？', showH: 2, showM: 30,
+        options: ['2:00', '3:30', '2:30'], answer: 2 },
+      { type: 'readClock', prompt: '这是整点还是半点？', showH: 11, showM: 30,
+        options: ['11:00 整点', '11:30 半点', '12:30 半点'], answer: 1 },
+      { type: 'readClock', prompt: '这个钟面显示几点？', showH: 5, showM: 30,
+        options: ['5:00', '6:30', '5:30'], answer: 2 },
+    ]
+  },
+  // 案件3：游乐园的节目单（时间顺序）
+  {
+    name: '案件3：游乐园的节目单',
+    npc: '🎪', npcName: '游乐园园长',
+    scene: '#e8f8e0',
+    intro: '游乐园今天有好多表演，但节目单全打乱了！帮我按时间排好吧！',
+    complete: '节目单排好了！观众们都可以按时看表演啦！🎭🤡',
+    clue: 2,
+    questions: [
+      { type: 'sort', prompt: '把节目按时间从早到晚排好！',
+        items: [
+          { text: '🤡 小丑表演 9:00', order: 0 },
+          { text: '🐒 猴子杂技 10:00', order: 1 },
+          { text: '🎵 音乐喷泉 11:30', order: 2 },
+          { text: '🎈 气球魔术 2:00', order: 3 },
+          { text: '🎆 烟花秀 6:00', order: 4 },
+        ]},
+      { type: 'choice', prompt: '哪个更早？9:00 和 11:30',
+        options: ['9:00 更早', '11:30 更早', '一样早'], answer: 0 },
+      { type: 'choice', prompt: '猴子杂技 10:00 开始，音乐喷泉 11:30 开始，中间要等多久？',
+        options: ['30分钟', '1小时', '1小时30分钟'], answer: 2 },
+      { type: 'choice', prompt: '小丑表演 9:00 和 气球魔术 2:00 中间隔了多久？',
+        options: ['3小时', '4小时', '5小时'], answer: 2 },
+      { type: 'setClock', prompt: '音乐喷泉11:30开始，拨好时钟！', targetH: 11, targetM: 30 },
+    ]
+  },
+  // 案件4：餐厅的营业时间（时间与活动匹配）
+  {
+    name: '案件4：餐厅的营业时间',
+    npc: '🍕', npcName: '厨师长',
+    scene: '#fff3d4',
+    intro: '餐厅有早餐、午餐、下午茶三个时段，但时间都混乱了！快来帮忙！',
+    complete: '餐厅恢复营业了！客人们都吃到了美味的食物！🍰🥐🍝',
+    clue: 3,
+    questions: [
+      { type: 'match', prompt: '把餐点和营业时间连起来！',
+        left: ['🥐 早餐', '🍝 午餐', '🍰 下午茶'],
+        right: ['早上 8:00', '中午 12:00', '下午 3:30'],
+        correctPairs: [0, 1, 2] },
+      { type: 'choice', prompt: '现在是上午11:00，下一顿该供应什么？（🥐8:00 🍝12:00 🍰3:30）',
+        options: ['🥐 早餐', '🍝 午餐', '🍰 下午茶'], answer: 1 },
+      { type: 'readClock', prompt: '现在该做什么了？看看钟面！', showH: 3, showM: 30,
+        options: ['🥐 早餐 (8:00)', '🍝 午餐 (12:00)', '🍰 下午茶 (3:30)'], answer: 2 },
+      { type: 'setClock', prompt: '把钟拨到午餐开始的时间 12:00', targetH: 12, targetM: 0 },
+      { type: 'choice', prompt: '早餐8:00结束，午餐12:00开始，厨师长中间可以休息多久？',
+        options: ['2小时', '3小时', '4小时'], answer: 2 },
+    ]
+  },
+  // 案件5：机场的航班信息（英语时间表达）
+  {
+    name: '案件5：机场的航班信息',
+    npc: '✈️', npcName: '机长 (Captain)',
+    scene: '#dde8ff',
+    intro: "Attention! The flight schedule is in English! Can you read it? 注意！航班表是英文的！你能看懂吗？",
+    complete: 'Excellent! All flights are on schedule! 所有航班准点起飞！✈️',
+    clue: 4,
+    questions: [
+      { type: 'englishListen', prompt: 'The flight departs at five o\'clock. 哪个钟是对的？',
+        speak: "five o'clock", showClocks: [{h:5,m:0},{h:10,m:0},{h:2,m:0}], answer: 0 },
+      { type: 'englishListen', prompt: "It's nine o'clock! 这是几点？",
+        speak: "nine o'clock", options: ["6:00", "9:00", "3:00"], answer: 1 },
+      { type: 'englishListen', prompt: 'The plane lands at half past four. 这是几点几分？',
+        speak: "half past four", options: ["4:00", "4:30", "12:30"], answer: 1 },
+      { type: 'choice', prompt: '6:00 用英语怎么说？',
+        options: ["six o'clock", "six half", "o'clock six"], answer: 0 },
+      { type: 'choice', prompt: '11:30 用英语怎么说？',
+        options: ["eleven o'clock", "half past eleven", "half eleven o'clock"], answer: 1 },
+    ]
+  },
+  // 案件6：修理大钟！（综合挑战）
+  {
+    name: '案件6：修理大钟！',
+    npc: '🏰', npcName: '钟塔守护者',
+    scene: 'linear-gradient(180deg,#fce4ec,#e1bee7)',
+    intro: '太好了，所有碎片都找到了！来吧，最后一次修好大钟！时间怪兽可不会善罢甘休！',
+    complete: '大钟修好了！！当——当——当——！时间怪兽被赶跑了，小镇恢复和平！🎉🎆',
+    clue: 5,
+    questions: [
+      { type: 'setClock', prompt: '先把大钟拨到 3:30！', targetH: 3, targetM: 30 },
+      { type: 'readClock', prompt: '这个钟面是几点？', showH: 8, showM: 30,
+        options: ['8:00', '8:30', '9:30'], answer: 1 },
+      { type: 'choice', prompt: '把这些时间从早到晚排列：哪个排在最后面？\n6:00 / 8:30 / 2:00 / 10:00',
+        options: ['8:30', '10:00', '2:00'], answer: 1 },
+      { type: 'englishListen', prompt: "Quick! What time is it? It's half past six!",
+        speak: "half past six", options: ["6:00", "6:30", "12:30"], answer: 1 },
+      { type: 'setClock', prompt: '最后一步！大钟要显示 12:00 正午！', targetH: 12, targetM: 0 },
+    ]
+  }
+];
+
+// ===== 小镇地图 =====
+const LOCATIONS = [
+  { emoji: '🌷', name: '花店', x: 18, y: 28 },
+  { emoji: '🚒', name: '消防站', x: 72, y: 22 },
+  { emoji: '🎪', name: '游乐园', x: 15, y: 62 },
+  { emoji: '🍕', name: '餐厅', x: 75, y: 58 },
+  { emoji: '✈️', name: '机场', x: 22, y: 85 },
+  { emoji: '🏰', name: '大钟塔', x: 46, y: 50 },
+];
+
+function buildTown() {
+  const map = el('townMap');
+  map.innerHTML = '';
+
+  // 装饰：云朵、太阳
+  map.innerHTML += '<div style="position:absolute;top:6%;left:15%;font-size:35px;opacity:.6;animation:cloudDrift 20s linear infinite">☁️</div>';
+  map.innerHTML += '<div style="position:absolute;top:3%;right:12%;font-size:28px;opacity:.5;animation:cloudDrift 15s linear infinite reverse">☁️</div>';
+  map.innerHTML += '<div style="position:absolute;top:2%;right:25%;font-size:40px">☀️</div>';
+
+  // 装饰：小树
+  [30, 50, 65, 85].forEach(x => {
+    map.innerHTML += `<div style="position:absolute;left:${x}%;top:${40 + Math.random()*20}%;font-size:22px;opacity:.5">🌳</div>`;
+  });
+
+  // 小路连线效果（用小圆点）
+  const pathStyle = 'position:absolute;width:8px;height:8px;border-radius:50%;background:rgba(139,119,101,.3)';
+
+  LOCATIONS.forEach((loc, i) => {
+    const div = document.createElement('div');
+    div.className = 'town-location';
+    if (i === 5) {
+      // 大钟塔特殊处理
+      div.className += casesCompleted.filter(Boolean).length >= 5 ? '' : ' locked';
+    } else if (i > 0 && !casesCompleted[i - 1] && i !== findNextCase()) {
+      div.className += ' locked';
+    }
+    if (casesCompleted[i]) div.className += ' completed';
+
+    div.style.left = loc.x + '%';
+    div.style.top = loc.y + '%';
+    div.style.transform = 'translate(-50%,-50%)';
+    div.innerHTML = `<div class="icon">${loc.emoji}</div><div class="name">${loc.name}</div>`;
+
+    // 可以进入的案件显示求助信号
+    if (!casesCompleted[i] && (i === findNextCase() || (i === 5 && casesCompleted.filter(Boolean).length >= 5))) {
+      div.innerHTML += '<div class="alert">🔔</div>';
+      div.classList.remove('locked');
+    }
+
+    div.onclick = () => {
+      if (div.classList.contains('locked')) return;
+      if (casesCompleted[i]) { gamePopup('已经解决了！✅'); return; }
+      enterCase(i);
+    };
+    map.appendChild(div);
+  });
+
+  // 更新进度
+  const done = casesCompleted.filter(Boolean).length;
+  el('progressFill').style.width = (done / 6 * 100) + '%';
+  el('townHint').textContent = done >= 6 ? '🎉 所有案件都解决了！大钟修好了！' :
+    `已解决 ${done}/6 个案件 · ${done < 5 ? '点击🔔开始下一个案件！' : '去修理大钟吧！'}`;
+
+  // 侦探等级
+  let rank = '🔎 实习侦探';
+  if (done >= 5) rank = '👑 时间大师';
+  else if (done >= 3) rank = '🦸 超级侦探';
+  else if (done >= 1) rank = '🕵️ 初级侦探';
+  el('detectiveRank').textContent = rank;
+
+  // 笔记本
+  updateNotebook();
+}
+
+function findNextCase() {
+  for (let i = 0; i < 5; i++) {
+    if (!casesCompleted[i]) return i;
+  }
+  return 5;
+}
+
+function updateNotebook() {
+  const slots = el('clueSlots');
+  slots.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const s = document.createElement('div');
+    s.className = 'clue-slot' + (cluesFound[i] ? ' found' : '');
+    s.textContent = cluesFound[i] ? CLUE_EMOJIS[i] : '?';
+    slots.appendChild(s);
+  }
+}
+
+// ===== 进入案件 =====
+function enterCase(idx) {
+  currentCase = idx;
+  currentQ = 0;
+  caseErrors = 0;
+
+  const c = CASES[idx];
+  el('townScreen').style.display = 'none';
+  el('caseScreen').style.display = 'flex';
+  el('notebook').style.display = 'block';
+
+  if (c.scene.includes('gradient')) {
+    el('caseScreen').style.background = c.scene;
+  } else {
+    el('caseScreen').style.background = `linear-gradient(180deg, ${c.scene}, #f5f5f5)`;
+  }
+  el('caseName').textContent = c.name;
+  el('npcFace').textContent = c.npc;
+  el('npcName').textContent = c.npcName;
+
+  // 打字机效果播放对话
+  typeText(c.intro, () => {
+    speakChinese(c.intro); // NPC说话也语音播报
+    setTimeout(() => loadQuestion(), 600);
+  });
+}
+
+// ===== 打字机效果 =====
+let typeTimer = null;
+function typeText(text, cb) {
+  const box = el('npcText');
+  box.innerHTML = '';
+  let i = 0;
+  clearInterval(typeTimer);
+  typeTimer = setInterval(() => {
+    if (i < text.length) {
+      box.textContent = text.substring(0, i + 1);
+      if (i % 3 === 0) playDialogue();
+      i++;
+    } else {
+      clearInterval(typeTimer);
+      if (cb) setTimeout(cb, 300);
+    }
+  }, 40);
+}
+
+// ===== 加载题目 =====
+function loadQuestion() {
+  const c = CASES[currentCase];
+  if (currentQ >= c.questions.length) {
+    completeCase();
+    return;
+  }
+
+  const q = c.questions[currentQ];
+  el('caseProgress').textContent = `${currentQ + 1}/${c.questions.length}`;
+
+  // 隐藏所有交互区
+  el('questionArea').style.display = 'none';
+  el('sortArea').style.display = 'none';
+  el('matchArea').style.display = 'none';
+  el('clockControls').style.display = 'none';
+  el('confirmClockBtn').style.display = 'none';
+  el('nextQBtn').style.display = 'none';
+  el('clockCanvas').style.display = 'block';
+
+  switch (q.type) {
+    case 'setClock': loadSetClock(q); break;
+    case 'readClock': loadReadClock(q); break;
+    case 'choice': loadChoice(q); break;
+    case 'sort': loadSort(q); break;
+    case 'match': loadMatch(q); break;
+    case 'englishListen': loadEnglishListen(q); break;
+  }
+}
+
+// ===== 题型：拨钟 =====
+function loadSetClock(q) {
+  typeText(q.prompt, () => {
+    speakChinese(q.prompt); // 语音播报
+    clockHour = 12; clockMinute = 0;
+    clockInteractive = true;
+    drawClock();
+    el('clockControls').style.display = 'flex';
+    el('confirmClockBtn').style.display = 'block';
+    el('confirmClockBtn').onclick = () => {
+      let h = clockHour % 12;
+      let th = q.targetH % 12;
+      if (h === th && clockMinute === q.targetM) {
+        playCorrect();
+        playGear();
+        gamePopup('✅ 正确！');
+        speakChinese('正确，太棒了！');
+        clockInteractive = false;
+        el('clockControls').style.display = 'none';
+        el('confirmClockBtn').style.display = 'none';
+        currentQ++;
+        setTimeout(() => loadQuestion(), 800);
+      } else {
+        playWrong();
+        caseErrors++;
+        totalErrors++;
+        gamePopup('❌ 再想想～');
+        // 给提示
+        let hint = `提示：${q.targetH}点`;
+        if (q.targetM === 30) hint += '半，分针指向6';
+        else hint += '整，分针指向12';
+        typeText(hint, null);
+        speakChinese(hint);
+      }
+    };
+  });
+}
+
+// ===== 题型：看钟选时间 =====
+function loadReadClock(q) {
+  clockHour = q.showH;
+  clockMinute = q.showM;
+  clockInteractive = false;
+  drawClock();
+
+  typeText(q.prompt, () => {
+    speakChinese(q.prompt); // 语音播报
+    el('questionArea').style.display = 'block';
+    el('questionText').textContent = '';
+    const box = el('choicesBox');
+    box.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = opt;
+      btn.style.background = ['#ffcdd2', '#c8e6c9', '#bbdefb'][i];
+      btn.onclick = () => handleChoice(i, q.answer, box);
+      box.appendChild(btn);
+    });
+  });
+}
+
+// ===== 题型：选择题 =====
+function loadChoice(q) {
+  el('clockCanvas').style.display = 'none';
+  typeText(q.prompt, () => {
+    speakChinese(q.prompt); // 语音播报
+    el('questionArea').style.display = 'block';
+    el('questionText').textContent = '';
+    const box = el('choicesBox');
+    box.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = opt;
+      btn.style.background = ['#ffcdd2', '#c8e6c9', '#bbdefb'][i];
+      btn.onclick = () => handleChoice(i, q.answer, box);
+      box.appendChild(btn);
+    });
+  });
+}
+
+function handleChoice(picked, correct, container) {
+  const btns = container.querySelectorAll('.choice-btn');
+  btns.forEach(b => b.style.pointerEvents = 'none');
+
+  if (picked === correct) {
+    btns[picked].classList.add('correct');
+    playCorrect();
+    gamePopup('✅ 正确！');
+    speakChinese('正确，真聪明！');
+    currentQ++;
+    setTimeout(() => {
+      el('questionArea').style.display = 'none';
+      loadQuestion();
+    }, 900);
+  } else {
+    btns[picked].classList.add('wrong');
+    playWrong();
+    caseErrors++;
+    totalErrors++;
+    gamePopup('❌ 再想想～');
+    speakChinese('不对哦，再想想！');
+    // 让其重新点击
+    setTimeout(() => {
+      btns[picked].classList.remove('wrong');
+      btns.forEach(b => b.style.pointerEvents = 'auto');
+    }, 700);
+  }
+}
+
+// ===== 题型：排序（拖拽排序 — 触摸/鼠标都支持）=====
+function loadSort(q) {
+  el('clockCanvas').style.display = 'none';
+  typeText(q.prompt, () => {
+    speakChinese(q.prompt); // 语音播报
+    el('sortArea').style.display = 'flex';
+    const area = el('sortArea');
+    area.innerHTML = '';
+
+    // 打乱顺序
+    let shuffled = q.items.map((item, i) => ({ ...item, origIdx: i }));
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    let currentOrder = shuffled.map(s => s.origIdx);
+
+    // ---- 拖拽状态 ----
+    let dragIdx = -1;
+    let dragClone = null;
+    let startY = 0;
+    let itemRects = [];
+
+    function getItemElements() {
+      return area.querySelectorAll('.sort-item');
+    }
+
+    function renderSort() {
+      area.innerHTML = '';
+
+      // 提示文字
+      const hint = document.createElement('div');
+      hint.className = 'sort-hint';
+      hint.textContent = '👆 按住拖动可以调换顺序哦～';
+      area.appendChild(hint);
+
+      currentOrder.forEach((origI, pos) => {
+        const item = q.items[origI];
+        const div = document.createElement('div');
+        div.className = 'sort-item';
+        div.setAttribute('data-pos', pos);
+        div.innerHTML = `<span class="drag-handle">☰</span><div class="num">${pos + 1}</div> ${item.text}`;
+
+        // === 触摸拖拽 ===
+        div.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          dragStart(pos, e.touches[0].clientY, div);
+        }, { passive: false });
+
+        // === 鼠标拖拽 ===
+        div.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          dragStart(pos, e.clientY, div);
+        });
+
+        area.appendChild(div);
+      });
+
+      // 检查按钮
+      const checkBtn = document.createElement('button');
+      checkBtn.style.cssText = 'padding:12px 32px;border-radius:25px;font-size:16px;font-weight:bold;border:none;cursor:pointer;background:linear-gradient(45deg,#4CAF50,#66BB6A);color:#fff;margin-top:8px;align-self:center;box-shadow:0 2px 10px rgba(76,175,80,.3)';
+      checkBtn.textContent = '✓ 检查顺序';
+      checkBtn.onclick = () => {
+        const isCorrect = currentOrder.every((origI, pos) => q.items[origI].order === pos);
+        if (isCorrect) {
+          playCorrect();
+          gamePopup('✅ 排序正确！');
+          speakChinese('排序正确，太棒了！');
+          currentQ++;
+          setTimeout(() => {
+            el('sortArea').style.display = 'none';
+            loadQuestion();
+          }, 900);
+        } else {
+          playWrong();
+          caseErrors++;
+          totalErrors++;
+          gamePopup('❌ 顺序不对哦，再调整一下！');
+          speakChinese('顺序不太对哦，再拖动调整一下吧！');
+        }
+      };
+      area.appendChild(checkBtn);
+    }
+
+    // ---- 拖拽开始 ----
+    function dragStart(pos, clientY, elem) {
+      dragIdx = pos;
+      startY = clientY;
+
+      // 记录所有item的位置
+      const items = getItemElements();
+      itemRects = [];
+      items.forEach((it, i) => {
+        const r = it.getBoundingClientRect();
+        itemRects.push({ top: r.top, bottom: r.bottom, mid: (r.top + r.bottom) / 2, idx: i });
+      });
+
+      elem.classList.add('dragging');
+      playTick();
+
+      // 绑定全局move和end
+      const onMove = (e) => {
+        const y = e.touches ? e.touches[0].clientY : e.clientY;
+        dragMove(y);
+      };
+      const onEnd = () => {
+        dragEnd();
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('touchend', onEnd);
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onEnd);
+      };
+      document.addEventListener('touchmove', onMove, { passive: false });
+      document.addEventListener('touchend', onEnd);
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onEnd);
+    }
+
+    // ---- 拖拽移动 ----
+    function dragMove(clientY) {
+      if (dragIdx === -1) return;
+
+      // 找目标位置
+      const items = getItemElements();
+      items.forEach(it => it.classList.remove('drag-over'));
+
+      let targetPos = dragIdx;
+      for (let i = 0; i < itemRects.length; i++) {
+        if (i === dragIdx) continue;
+        if (clientY < itemRects[i].mid && i < dragIdx) {
+          targetPos = i;
+          break;
+        }
+        if (clientY > itemRects[i].mid && i > dragIdx) {
+          targetPos = i;
+        }
+      }
+
+      if (targetPos !== dragIdx && items[targetPos]) {
+        items[targetPos].classList.add('drag-over');
+      }
+    }
+
+    // ---- 拖拽结束 ----
+    function dragEnd() {
+      if (dragIdx === -1) return;
+
+      const items = getItemElements();
+      // 找到有 drag-over 的目标
+      let targetPos = -1;
+      items.forEach((it, i) => {
+        if (it.classList.contains('drag-over')) targetPos = i;
+      });
+
+      if (targetPos !== -1 && targetPos !== dragIdx) {
+        // 移动数组元素
+        const moved = currentOrder.splice(dragIdx, 1)[0];
+        currentOrder.splice(targetPos, 0, moved);
+        playTick();
+      }
+
+      dragIdx = -1;
+      renderSort();
+    }
+
+    renderSort();
+  });
+}
+
+// ===== 题型：连线 =====
+function loadMatch(q) {
+  el('clockCanvas').style.display = 'none';
+  typeText(q.prompt, () => {
+    speakChinese(q.prompt); // 语音播报
+    el('matchArea').style.display = 'flex';
+    const area = el('matchArea');
+    area.innerHTML = '';
+
+    let selectedLeft = -1;
+    let matched = {};
+    let matchCount = 0;
+
+    const leftCol = document.createElement('div');
+    leftCol.className = 'match-col';
+    const arrowCol = document.createElement('div');
+    arrowCol.className = 'match-arrow';
+    const rightCol = document.createElement('div');
+    rightCol.className = 'match-col';
+
+    // 打乱右侧
+    let rightOrder = q.right.map((r, i) => ({ text: r, idx: i }));
+    for (let i = rightOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rightOrder[i], rightOrder[j]] = [rightOrder[j], rightOrder[i]];
+    }
+
+    function renderMatch() {
+      leftCol.innerHTML = '';
+      arrowCol.innerHTML = '';
+      rightCol.innerHTML = '';
+
+      q.left.forEach((l, i) => {
+        const div = document.createElement('div');
+        div.className = 'match-item' + (i === selectedLeft ? ' selected' : '') + (matched[i] !== undefined ? ' matched' : '');
+        div.textContent = l;
+        div.onclick = () => {
+          if (matched[i] !== undefined) return;
+          selectedLeft = i;
+          renderMatch();
+        };
+        leftCol.appendChild(div);
+
+        const arrow = document.createElement('div');
+        arrow.textContent = matched[i] !== undefined ? '✓' : '→';
+        arrowCol.appendChild(arrow);
+      });
+
+      rightOrder.forEach((r) => {
+        const div = document.createElement('div');
+        const isMatched = Object.values(matched).includes(r.idx);
+        div.className = 'match-item' + (isMatched ? ' matched' : '');
+        div.textContent = r.text;
+        div.onclick = () => {
+          if (isMatched || selectedLeft === -1) return;
+          // 检查配对
+          if (q.correctPairs[selectedLeft] === r.idx) {
+            matched[selectedLeft] = r.idx;
+            matchCount++;
+            playCorrect();
+            if (matchCount === q.left.length) {
+              gamePopup('✅ 全部配对成功！');
+              currentQ++;
+              setTimeout(() => {
+                el('matchArea').style.display = 'none';
+                loadQuestion();
+              }, 900);
+            }
+          } else {
+            playWrong();
+            caseErrors++;
+            totalErrors++;
+            gamePopup('❌ 配对不对哦！');
+          }
+          selectedLeft = -1;
+          renderMatch();
+        };
+        rightCol.appendChild(div);
+      });
+    }
+    renderMatch();
+    area.appendChild(leftCol);
+    area.appendChild(arrowCol);
+    area.appendChild(rightCol);
+  });
+}
+
+// ===== 题型：英语听力 =====
+function loadEnglishListen(q) {
+  if (q.showClocks) {
+    // 显示多个小钟面让选
+    el('clockCanvas').style.display = 'none';
+    typeText(q.prompt, () => {
+      // 先读中文提示，读完再读英文
+      const chineseHint = q.prompt.replace(/[a-zA-Z'.\s]+/g, '').trim();
+      speakChinese(chineseHint || q.prompt, () => {
+        if (q.speak) setTimeout(() => speakEnglish(q.speak), 300);
+      });
+      el('questionArea').style.display = 'block';
+      el('questionText').innerHTML = `<span style="cursor:pointer;text-decoration:underline" id="replayAudio">🔊 再听一次</span>`;
+      el('replayAudio').onclick = () => speakEnglish(q.speak);
+      const box = el('choicesBox');
+      box.innerHTML = '';
+      q.showClocks.forEach((ck, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.style.width = '80px';
+        btn.style.height = '80px';
+        btn.style.borderRadius = '50%';
+        btn.style.background = '#fff';
+        btn.style.position = 'relative';
+        btn.style.padding = '0';
+        // 画小钟面
+        const cv = document.createElement('canvas');
+        cv.width = 70; cv.height = 70;
+        drawMiniClock(cv.getContext('2d'), 35, 35, 30, ck.h, ck.m);
+        btn.appendChild(cv);
+        btn.onclick = () => handleChoice(i, q.answer, box);
+        box.appendChild(btn);
+      });
+    });
+  } else {
+    // 文字选项
+    el('clockCanvas').style.display = 'none';
+    typeText(q.prompt, () => {
+      // 先读中文提示，读完再读英文
+      const chineseHint = q.prompt.replace(/[a-zA-Z'.\s]+/g, '').trim();
+      speakChinese(chineseHint || q.prompt, () => {
+        if (q.speak) setTimeout(() => speakEnglish(q.speak), 300);
+      });
+      el('questionArea').style.display = 'block';
+      el('questionText').innerHTML = q.speak ? `<span style="cursor:pointer;text-decoration:underline" id="replayAudio">🔊 再听一次</span>` : '';
+      if (q.speak && el('replayAudio')) el('replayAudio').onclick = () => speakEnglish(q.speak);
+      const box = el('choicesBox');
+      box.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = opt;
+        btn.style.background = ['#ffcdd2', '#c8e6c9', '#bbdefb'][i];
+        btn.onclick = () => handleChoice(i, q.answer, box);
+        box.appendChild(btn);
+      });
+    });
+  }
+}
+
+// ===== 画时钟 =====
+function drawClock() {
+  const cv = clockCv;
+  const ctx = clockCtx;
+  const w = cv.width, h = cv.height;
+  const cx = w / 2, cy = h / 2, r = Math.min(cx, cy) - 12;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // 背景
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#deb887';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#fffff0';
+  ctx.fill();
+  ctx.strokeStyle = '#8B4513';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // 刻度
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * 30 - 90) * Math.PI / 180;
+    const inner = i % 3 === 0 ? r - 18 : r - 12;
+    const outer = r - 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
+    ctx.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = i % 3 === 0 ? 3 : 1.5;
+    ctx.stroke();
+  }
+
+  // 数字
+  ctx.fillStyle = '#333';
+  ctx.font = 'bold 16px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 1; i <= 12; i++) {
+    const angle = (i * 30 - 90) * Math.PI / 180;
+    const nr = r - 30;
+    ctx.fillText(i.toString(), cx + Math.cos(angle) * nr, cy + Math.sin(angle) * nr);
+  }
+
+  // 时针（红色/粗）
+  const hAngle = ((clockHour % 12) * 30 + clockMinute * 0.5 - 90) * Math.PI / 180;
+  const hLen = r * 0.48;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(hAngle) * hLen, cy + Math.sin(hAngle) * hLen);
+  ctx.strokeStyle = '#e74c3c';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // 分针（蓝色/细长）
+  const mAngle = (clockMinute * 6 - 90) * Math.PI / 180;
+  const mLen = r * 0.7;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(mAngle) * mLen, cy + Math.sin(mAngle) * mLen);
+  ctx.strokeStyle = '#3498db';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // 中心点
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#333';
+  ctx.fill();
+
+  // 数字时间显示
+  ctx.fillStyle = '#666';
+  ctx.font = '13px Arial';
+  const dispH = clockHour === 0 ? 12 : clockHour > 12 ? clockHour - 12 : clockHour;
+  const dispM = clockMinute.toString().padStart(2, '0');
+  ctx.fillText(`${dispH}:${dispM}`, cx, cy + r * 0.45);
+}
+
+function drawMiniClock(ctx, cx, cy, r, h, m) {
+  // 背景
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#fffff0';
+  ctx.fill();
+  ctx.strokeStyle = '#8B4513';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 数字
+  ctx.fillStyle = '#333';
+  ctx.font = '8px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  [12, 3, 6, 9].forEach(n => {
+    const angle = (n * 30 - 90) * Math.PI / 180;
+    ctx.fillText(n.toString(), cx + Math.cos(angle) * (r - 10), cy + Math.sin(angle) * (r - 10));
+  });
+
+  // 时针
+  const hAngle = ((h % 12) * 30 + m * 0.5 - 90) * Math.PI / 180;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(hAngle) * r * 0.45, cy + Math.sin(hAngle) * r * 0.45);
+  ctx.strokeStyle = '#e74c3c';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // 分针
+  const mAngle = (m * 6 - 90) * Math.PI / 180;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(mAngle) * r * 0.65, cy + Math.sin(mAngle) * r * 0.65);
+  ctx.strokeStyle = '#3498db';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // 中心
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+  ctx.fillStyle = '#333';
+  ctx.fill();
+}
+
+// ===== 时钟控制 =====
+el('hourPlus').onclick = () => {
+  if (!clockInteractive) return;
+  clockHour = (clockHour % 12) + 1;
+  playTick();
+  drawClock();
+};
+el('hourMinus').onclick = () => {
+  if (!clockInteractive) return;
+  clockHour = clockHour <= 1 ? 12 : clockHour - 1;
+  playTick();
+  drawClock();
+};
+el('minPlus').onclick = () => {
+  if (!clockInteractive) return;
+  clockMinute = clockMinute === 0 ? 30 : 0;
+  playTick();
+  drawClock();
+};
+el('minMinus').onclick = () => {
+  if (!clockInteractive) return;
+  clockMinute = clockMinute === 30 ? 0 : 30;
+  playTick();
+  drawClock();
+};
+
+// ===== 案件完成 =====
+function completeCase() {
+  const c = CASES[currentCase];
+  playBell();
+
+  typeText(c.complete, () => {
+    setTimeout(() => {
+      casesCompleted[currentCase] = true;
+      cluesFound[c.clue] = true;
+      saveProgress(); // 💾 自动保存进度
+
+      el('ccEmoji').textContent = '🎉';
+      el('ccTitle').textContent = `${c.name} 解决！`;
+      el('ccDetail').textContent = caseErrors === 0 ? '零失误！完美侦查！🌟' : `答错了${caseErrors}次，但还是解决了！`;
+      el('ccClue').textContent = CLUE_EMOJIS[c.clue];
+      el('caseCompleteOverlay').style.display = 'flex';
+      playFanfare();
+      speakChinese(caseErrors === 0 ? `${c.name}解决了！零失误，完美侦查！` : `${c.name}解决了！获得了线索碎片！`);
+
+      // 检查是否全部完成
+      const allDone = casesCompleted.every(Boolean);
+      if (allDone) {
+        el('backToTownBtn').textContent = '🎆 查看大结局！';
+      }
+    }, 500);
+  });
+}
+
+// ===== 返回小镇 =====
+el('backToTownBtn').onclick = () => {
+  el('caseCompleteOverlay').style.display = 'none';
+  el('caseScreen').style.display = 'none';
+  el('notebook').style.display = 'none';
+
+  const allDone = casesCompleted.every(Boolean);
+  if (allDone) {
+    showFinalWin();
+  } else {
+    el('townScreen').style.display = 'flex';
+    buildTown();
+  }
+};
+
+el('backBtn').onclick = () => {
+  clearInterval(typeTimer);
+  el('caseScreen').style.display = 'none';
+  el('notebook').style.display = 'none';
+  el('townScreen').style.display = 'flex';
+  buildTown();
+};
+
+// ===== 最终通关 =====
+function showFinalWin() {
+  el('finalOverlay').style.display = 'flex';
+  el('finalClues').textContent = CLUE_EMOJIS.join(' ');
+  let rank = totalErrors === 0 ? '👑 时间大师 · 零失误！' :
+    totalErrors <= 3 ? '🦸 超级侦探！' : '🕵️ 优秀侦探！';
+  el('finalRank').textContent = rank;
+  speakChinese('恭喜！大钟修好了！时间小镇恢复正常了！你是最棒的时间小侦探！');
+
+  // 播放大钟声
+  setTimeout(() => {
+    playBell();
+    setTimeout(() => playBell(), 800);
+    setTimeout(() => playBell(), 1600);
+  }, 500);
+  playFanfare();
+}
+
+el('replayBtn').onclick = () => {
+  casesCompleted = [false, false, false, false, false, false];
+  cluesFound = [false, false, false, false, false, false];
+  totalErrors = 0;
+  clearProgress(); // 💾 清空存档
+  el('finalOverlay').style.display = 'none';
+  el('townScreen').style.display = 'flex';
+  buildTown();
+};
+
+// ===== 浮动提示 =====
+function gamePopup(txt) {
+  const d = document.createElement('div');
+  d.className = 'game-popup';
+  d.textContent = txt;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 900);
+}
+
+// ===== 开始游戏 =====
+function startGame(isNewGame) {
+  if (isNewGame) {
+    casesCompleted = [false, false, false, false, false, false];
+    cluesFound = [false, false, false, false, false, false];
+    totalErrors = 0;
+    clearProgress();
+  }
+  ensureAudio();
+  el('startScreen').style.opacity = '0';
+  setTimeout(() => {
+    el('startScreen').style.display = 'none';
+    el('townScreen').style.display = 'flex';
+    buildTown();
+    drawClock();
+  }, 500);
+}
+
+el('startBtn').onclick = () => startGame(true);
+
+// 继续游戏按钮
+if (el('continueBtn')) {
+  el('continueBtn').onclick = () => startGame(false);
+}
+
+// 重新开始按钮（有存档时出现）
+if (el('newGameBtn')) {
+  el('newGameBtn').onclick = () => {
+    if (confirm('确定要重新开始吗？之前的进度会被清空哦！')) {
+      startGame(true);
+    }
+  };
+}
+
+// ===== 初始化 =====
+// 检测是否有存档，调整开始画面
+if (hasSavedProgress()) {
+  loadProgress();
+  const done = casesCompleted.filter(Boolean).length;
+  // 显示继续游戏按钮
+  el('continueBtn').style.display = 'block';
+  el('saveInfo').style.display = 'block';
+  el('saveInfo').textContent = `上次进度：已解决 ${done}/6 个案件`;
+  el('newGameBtn').style.display = 'block';
+  // 调整原始开始按钮文字
+  el('startBtn').style.display = 'none';
+}
+
+drawClock();
+
+// 阻止触摸滚动
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+// CSS 动画补充
+const style = document.createElement('style');
+style.textContent = `
+@keyframes cloudDrift {
+  from { transform: translateX(-100px); }
+  to { transform: translateX(calc(100vw + 100px)); }
+}
+`;
+document.head.appendChild(style);
+</script>
+</body>
+</html>

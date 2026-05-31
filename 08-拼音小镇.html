@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏘️ 拼音小镇大冒险</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Comic Sans MS','PingFang SC','Microsoft YaHei',sans-serif;background:linear-gradient(180deg,#ffe4f0 0%,#c9e7ff 60%,#a8e6cf 100%);min-height:100vh;overflow-x:hidden;user-select:none;-webkit-user-select:none;}
+.screen{display:none;width:100vw;min-height:100vh;padding:20px;}
+.screen.active{display:flex;flex-direction:column;align-items:center;}
+
+/* 开始画面 */
+#startScreen{justify-content:center;}
+.title-box{background:rgba(255,255,255,0.95);padding:30px 40px;border-radius:30px;box-shadow:0 10px 40px rgba(255,150,200,0.4);text-align:center;max-width:520px;}
+.title-box h1{font-size:42px;color:#ff5e9c;margin-bottom:12px;text-shadow:3px 3px 0 #ffd1e5;}
+.title-box .sub{font-size:20px;color:#666;margin-bottom:25px;}
+.princess{font-size:90px;display:block;margin:15px 0;animation:bounce 2s infinite;}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-15px);}}
+.big-btn{display:block;width:280px;margin:12px auto;padding:18px;font-size:22px;font-weight:bold;color:#fff;border:none;border-radius:50px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,0.15);transition:transform 0.1s;}
+.big-btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,0.15);}
+.btn-start{background:linear-gradient(135deg,#ff6b9d,#feca57);}
+.btn-continue{background:linear-gradient(135deg,#48dbfb,#0abde3);}
+.btn-restart{background:linear-gradient(135deg,#a29bfe,#6c5ce7);}
+
+/* 小镇地图 */
+#mapScreen{justify-content:flex-start;}
+.map-header{background:rgba(255,255,255,0.9);padding:15px 25px;border-radius:20px;margin-bottom:20px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center;}
+.progress-info{font-size:18px;color:#333;font-weight:bold;}
+.secret-box{display:flex;gap:8px;background:#fff3cd;padding:8px 15px;border-radius:15px;border:2px dashed #ff9f43;}
+.secret-letter{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:8px;font-size:20px;font-weight:bold;color:#ff5e9c;}
+.secret-letter.empty{color:#ccc;background:#f0f0f0;}
+.map-area{position:relative;width:min(720px,95vw);height:520px;background:linear-gradient(180deg,#fff3cd 0%,#a8e6cf 100%);border-radius:30px;box-shadow:inset 0 0 30px rgba(255,200,100,0.3);overflow:hidden;border:5px solid #fff;}
+.cloud{position:absolute;font-size:35px;animation:cloudDrift 25s linear infinite;}
+@keyframes cloudDrift{from{left:-10%;}to{left:110%;}}
+.location{position:absolute;width:90px;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,0.95);border-radius:50%;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,0.2);transition:transform 0.2s;border:3px solid #fff;}
+.location:hover:not(.locked){transform:scale(1.1);}
+.location.locked{filter:grayscale(1);opacity:0.5;cursor:not-allowed;}
+.location.completed{background:linear-gradient(135deg,#a8e6cf,#dcedc1);}
+.location.completed::after{content:'✅';position:absolute;top:-10px;right:-10px;font-size:30px;}
+.loc-icon{font-size:36px;}
+.loc-name{font-size:11px;font-weight:bold;color:#333;margin-top:2px;text-align:center;line-height:1;}
+
+/* 关卡画面 */
+#levelScreen{justify-content:flex-start;}
+.level-header{background:rgba(255,255,255,0.95);padding:15px 25px;border-radius:20px;margin-bottom:15px;display:flex;gap:15px;align-items:center;width:min(720px,95vw);justify-content:space-between;flex-wrap:wrap;}
+.level-title{font-size:22px;color:#ff5e9c;font-weight:bold;}
+.q-progress{font-size:16px;color:#666;}
+.btn-back{padding:8px 16px;background:#ddd;border:none;border-radius:20px;cursor:pointer;font-size:14px;font-weight:bold;}
+
+.level-card{background:rgba(255,255,255,0.95);padding:25px;border-radius:25px;width:min(720px,95vw);box-shadow:0 8px 30px rgba(0,0,0,0.1);text-align:center;}
+.npc-area{display:flex;align-items:center;justify-content:center;gap:15px;margin-bottom:20px;}
+.npc-emoji{font-size:70px;animation:bounce 2.5s infinite;}
+.npc-bubble{background:#fff3cd;padding:12px 18px;border-radius:20px;font-size:16px;color:#555;max-width:380px;position:relative;border:2px solid #ffd166;}
+
+.question-area{background:linear-gradient(135deg,#fff5f8,#e8f4ff);padding:30px 20px;border-radius:20px;margin:20px 0;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;}
+.q-prompt{font-size:18px;color:#666;font-weight:bold;}
+.q-pinyin{font-size:72px;font-weight:bold;color:#ff5e9c;letter-spacing:6px;font-family:'Times New Roman',serif;}
+.q-word{font-size:36px;font-weight:bold;color:#333;}
+.q-image{font-size:90px;}
+.btn-sound{padding:12px 25px;background:linear-gradient(135deg,#48dbfb,#0abde3);color:#fff;border:none;border-radius:30px;font-size:18px;font-weight:bold;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,0.15);}
+.btn-sound:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,0.15);}
+
+.choice-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin-top:15px;}
+.choice-grid.cols-3{grid-template-columns:repeat(3,1fr);}
+.choice-btn{padding:20px;font-size:32px;font-weight:bold;background:linear-gradient(135deg,#feca57,#ff9f43);color:#fff;border:none;border-radius:20px;cursor:pointer;box-shadow:0 5px 0 #e58e26;transition:transform 0.1s;font-family:'Times New Roman',serif;}
+.choice-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #e58e26;}
+.choice-btn.correct{background:linear-gradient(135deg,#26de81,#20bf6b);box-shadow:0 5px 0 #16a085;}
+.choice-btn.wrong{background:linear-gradient(135deg,#fc5c65,#eb3b5a);box-shadow:0 5px 0 #c0392b;}
+
+/* 拼读组合 */
+.spell-area{display:flex;align-items:center;justify-content:center;gap:10px;margin:20px 0;flex-wrap:wrap;}
+.spell-slot{min-width:80px;height:80px;border:3px dashed #ff9f43;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:bold;color:#ff5e9c;font-family:'Times New Roman',serif;background:#fff;}
+.spell-slot.filled{border-style:solid;background:#fff5e6;}
+.spell-plus{font-size:36px;color:#ff9f43;font-weight:bold;}
+.spell-equal{font-size:36px;color:#26de81;font-weight:bold;}
+
+/* 反馈 */
+.feedback{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);background:rgba(255,255,255,0.98);padding:30px 50px;border-radius:30px;font-size:42px;font-weight:bold;z-index:1000;box-shadow:0 10px 40px rgba(0,0,0,0.3);transition:transform 0.3s;}
+.feedback.show{transform:translate(-50%,-50%) scale(1);}
+.feedback.correct{color:#26de81;}
+.feedback.wrong{color:#fc5c65;}
+
+/* 通关弹窗 */
+.popup-mask{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:2000;}
+.popup-mask.show{display:flex;}
+.popup{background:#fff;padding:40px;border-radius:30px;max-width:450px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);animation:popIn 0.4s;}
+@keyframes popIn{from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;}}
+.popup h2{font-size:32px;color:#ff5e9c;margin-bottom:15px;}
+.popup .reward-letter{font-size:80px;color:#feca57;font-weight:bold;margin:15px 0;text-shadow:3px 3px 0 #ff9f43;font-family:'Times New Roman',serif;}
+.popup p{font-size:18px;color:#555;margin:10px 0;line-height:1.6;}
+.popup button{margin-top:20px;padding:15px 35px;font-size:18px;background:linear-gradient(135deg,#ff6b9d,#feca57);color:#fff;border:none;border-radius:30px;font-weight:bold;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,0.15);}
+
+/* 最终通关 */
+.final-secret{font-size:60px;font-weight:bold;color:#ff5e9c;margin:20px 0;font-family:'Times New Roman',serif;letter-spacing:5px;text-shadow:4px 4px 0 #ffd1e5;animation:rainbow 2s infinite;}
+@keyframes rainbow{0%,100%{color:#ff5e9c;}25%{color:#feca57;}50%{color:#48dbfb;}75%{color:#a29bfe;}}
+.final-chinese{font-size:42px;color:#333;font-weight:bold;margin:15px 0;}
+
+@media(max-width:600px){
+  .title-box h1{font-size:32px;}
+  .princess{font-size:70px;}
+  .q-pinyin{font-size:54px;}
+  .choice-btn{font-size:26px;padding:15px;}
+  .map-area{height:480px;}
+  .location{width:75px;height:75px;}
+  .loc-icon{font-size:30px;}
+  .spell-slot{min-width:60px;height:60px;font-size:32px;}
+}
+</style>
+</head>
+<body>
+
+<!-- 开始画面 -->
+<div id="startScreen" class="screen active">
+  <div class="title-box">
+    <span class="princess">👸</span>
+    <h1>🏘️ 拼音小镇</h1>
+    <p class="sub">和拼音公主一起破解6个秘密字母<br>拼出隐藏的密语！</p>
+    <button id="continueBtn" class="big-btn btn-continue" style="display:none;">📂 继续上次的冒险</button>
+    <button id="startBtn" class="big-btn btn-start">🚀 开始新冒险</button>
+    <button id="restartBtn" class="big-btn btn-restart" style="display:none;">🔄 重新开始</button>
+  </div>
+</div>
+
+<!-- 小镇地图 -->
+<div id="mapScreen" class="screen">
+  <div class="map-header">
+    <div class="progress-info">🏆 已通关: <span id="completedCount">0</span> / 6</div>
+    <div class="secret-box" id="secretBox"></div>
+    <button class="btn-back" id="resetMapBtn">🔄 重新开始</button>
+  </div>
+  <div class="map-area" id="mapArea">
+    <span class="cloud" style="top:30px;animation-delay:0s;">☁️</span>
+    <span class="cloud" style="top:80px;animation-delay:-8s;">⛅</span>
+    <span class="cloud" style="top:50px;animation-delay:-15s;">☁️</span>
+  </div>
+  <p style="margin-top:15px;color:#666;font-size:14px;">💡 点击地点开始挑战，每通关一处获得一个秘密字母</p>
+</div>
+
+<!-- 关卡画面 -->
+<div id="levelScreen" class="screen">
+  <div class="level-header">
+    <div class="level-title" id="levelTitle">第1关</div>
+    <div class="q-progress" id="qProgress">第 1 / 5 题</div>
+    <button class="btn-back" id="backBtn">🗺️ 返回小镇</button>
+  </div>
+  <div class="level-card">
+    <div class="npc-area">
+      <span class="npc-emoji" id="npcEmoji">🐰</span>
+      <div class="npc-bubble" id="npcBubble">小朋友，帮帮我！</div>
+    </div>
+    <div class="question-area" id="questionArea"></div>
+    <div id="choiceArea"></div>
+  </div>
+</div>
+
+<!-- 反馈 -->
+<div id="feedback" class="feedback"></div>
+
+<!-- 关卡通关弹窗 -->
+<div id="levelPopup" class="popup-mask">
+  <div class="popup">
+    <h2 id="popupTitle">🎉 通关啦！</h2>
+    <p>你获得了一个秘密字母：</p>
+    <div class="reward-letter" id="rewardLetter">w</div>
+    <p id="popupHint">收集所有6个字母拼出密语！</p>
+    <button id="popupBtn">继续冒险</button>
+  </div>
+</div>
+
+<!-- 最终通关弹窗 -->
+<div id="finalPopup" class="popup-mask">
+  <div class="popup">
+    <h2>🎊 恭喜你，小小拼音大师！</h2>
+    <p>你解开了拼音公主的秘密密语：</p>
+    <div class="final-secret">wǒ ài māmā</div>
+    <div class="final-chinese">我 爱 妈 妈 ❤️</div>
+    <p style="margin-top:15px;">把这句话大声念给妈妈听吧！</p>
+    <button id="finalBtn">🔄 再玩一次</button>
+  </div>
+</div>
+
+<script>
+// ============== 拼音数据库 ==============
+// ⭐ 关键设计：每个拼音字段含 say 属性，让中文TTS读"示范汉字"以发出正确的拼音音
+// 因为系统TTS读拉丁字母会按英文发音，必须用对应汉字代替
+//
+// 单韵母（6个）—— 用单字汉字让TTS念
+const VOWELS = [
+  {p:'a',say:'啊',word:'啊 ā（医生张嘴~）',img:'😮'},
+  {p:'o',say:'喔',word:'喔 ō（公鸡叫~）',img:'🐓'},
+  {p:'e',say:'鹅',word:'鹅 é（大白鹅）',img:'🦢'},
+  {p:'i',say:'衣',word:'衣 yī（穿衣服）',img:'👕'},
+  {p:'u',say:'乌',word:'乌 wū（乌鸦）',img:'🐦'},
+  {p:'ü',say:'鱼',word:'鱼 yú（小鱼）',img:'🐟'},
+];
+// 声母（14个，say 用"声母+e/i"组合的汉字，发出标准声母音）
+const CONSONANTS = [
+  {p:'b',say:'波',word:'爸爸 bàba',img:'👨'},
+  {p:'p',say:'坡',word:'葡萄 pútao',img:'🍇'},
+  {p:'m',say:'摸',word:'妈妈 māma',img:'👩'},
+  {p:'f',say:'佛',word:'飞机 fēijī',img:'✈️'},
+  {p:'d',say:'得',word:'弟弟 dìdi',img:'👦'},
+  {p:'t',say:'特',word:'兔子 tùzi',img:'🐰'},
+  {p:'n',say:'讷',word:'牛奶 niúnǎi',img:'🥛'},
+  {p:'l',say:'勒',word:'老虎 lǎohǔ',img:'🐯'},
+  {p:'g',say:'哥',word:'哥哥 gēge',img:'🧒'},
+  {p:'k',say:'科',word:'蝌蚪 kēdǒu',img:'🐸'},
+  {p:'h',say:'喝',word:'河流 héliú',img:'🌊'},
+  {p:'j',say:'鸡',word:'鸡蛋 jīdàn',img:'🥚'},
+  {p:'q',say:'七',word:'气球 qìqiú',img:'🎈'},
+  {p:'x',say:'西',word:'西瓜 xīguā',img:'🍉'},
+];
+// 复韵母（9个，say 用单字汉字直接发音）
+const COMPOUNDS = [
+  {p:'ai',say:'爱',word:'爱 ài',img:'❤️'},
+  {p:'ei',say:'欸',word:'欸 ēi',img:'😀'},
+  {p:'ui',say:'威',word:'水 shuǐ',img:'💧'},
+  {p:'ao',say:'袄',word:'袄 ǎo',img:'🧥'},
+  {p:'ou',say:'欧',word:'藕 ǒu',img:'🥬'},
+  {p:'iu',say:'优',word:'游 yóu',img:'🏊'},
+  {p:'ie',say:'耶',word:'叶 yè',img:'🍃'},
+  {p:'üe',say:'约',word:'月 yuè',img:'🌙'},
+  {p:'er',say:'儿',word:'耳 ěr',img:'👂'},
+];
+// 鼻韵母（8个，前鼻+后鼻）
+const NASALS = [
+  {p:'an',say:'安',word:'安 ān',img:'🏠'},
+  {p:'en',say:'恩',word:'恩 ēn',img:'😊'},
+  {p:'in',say:'因',word:'银 yín',img:'🥈'},
+  {p:'un',say:'温',word:'云 yún',img:'☁️'},
+  {p:'ang',say:'昂',word:'昂 áng',img:'🦒'},
+  {p:'eng',say:'灯',word:'灯 dēng',img:'💡'},
+  {p:'ing',say:'鹰',word:'鹰 yīng',img:'🦅'},
+  {p:'ong',say:'红',word:'红 hóng',img:'🟥'},
+];
+// 整体认读音节（精选8个，直接用对应汉字）
+const WHOLES = [
+  {p:'zhi',say:'纸',word:'纸 zhǐ',img:'📄'},
+  {p:'chi',say:'吃',word:'吃 chī',img:'🍚'},
+  {p:'shi',say:'狮',word:'狮 shī',img:'🦁'},
+  {p:'ri',say:'日',word:'日 rì',img:'☀️'},
+  {p:'yi',say:'一',word:'一 yī',img:'☝️'},
+  {p:'wu',say:'五',word:'五 wǔ',img:'✋'},
+  {p:'yu',say:'雨',word:'雨 yǔ',img:'🌧️'},
+  {p:'ye',say:'夜',word:'夜 yè',img:'🌃'},
+];
+// 拼读组合（声母+韵母→音节）
+// cSay/vSay = 声母/韵母的示范汉字；sayFull = 整体拼出的汉字
+const SPELLS = [
+  {c:'m',cSay:'摸',v:'a',vSay:'啊',full:'ma',sayFull:'妈',word:'妈 mā',img:'👩'},
+  {c:'b',cSay:'波',v:'a',vSay:'啊',full:'ba',sayFull:'爸',word:'爸 bà',img:'👨'},
+  {c:'d',cSay:'得',v:'i',vSay:'衣',full:'di',sayFull:'弟',word:'弟 dì',img:'👦'},
+  {c:'h',cSay:'喝',v:'e',vSay:'鹅',full:'he',sayFull:'喝',word:'喝 hē',img:'🥤'},
+  {c:'p',cSay:'坡',v:'o',vSay:'喔',full:'po',sayFull:'坡',word:'坡 pō',img:'⛰️'},
+  {c:'n',cSay:'讷',v:'i',vSay:'衣',full:'ni',sayFull:'你',word:'你 nǐ',img:'🙋'},
+  {c:'l',cSay:'勒',v:'u',vSay:'乌',full:'lu',sayFull:'路',word:'路 lù',img:'🛣️'},
+  {c:'k',cSay:'科',v:'a',vSay:'啊',full:'ka',sayFull:'卡',word:'卡 kǎ',img:'💳'},
+];
+
+// ============== 关卡定义 ==============
+const LEVELS = [
+  {id:1,name:'单韵母山',icon:'⛰️',npc:'🐰',npcName:'小兔',pos:{x:'12%',y:'15%'},
+    intro:'我是小兔！山上有6个魔法韵母 a o e i u ü，帮我认出它们吧！',
+    questions:5,type:'vowel',secret:'w'},
+  {id:2,name:'声母森林',icon:'🌳',npc:'🦊',npcName:'小狐狸',pos:{x:'68%',y:'18%'},
+    intro:'欢迎来到声母森林！这里有23个声母守卫，听音选出正确的一个！',
+    questions:5,type:'consonant',secret:'ǒ'},
+  {id:3,name:'复韵母湖',icon:'💧',npc:'🐸',npcName:'青蛙',pos:{x:'18%',y:'52%'},
+    intro:'呱呱~ 湖里藏着复韵母 ai ei ui ao ou iu ie üe er，来看图选一选！',
+    questions:5,type:'compound',secret:'à'},
+  {id:4,name:'鼻韵母洞',icon:'👃',npc:'🐻',npcName:'熊大叔',pos:{x:'78%',y:'48%'},
+    intro:'山洞里有鼻韵母怪兽 an en in un ang eng ing ong，你能分清前鼻后鼻吗？',
+    questions:5,type:'nasal',secret:'i'},
+  {id:5,name:'整体认读村',icon:'🏘️',npc:'🐼',npcName:'熊猫',pos:{x:'30%',y:'82%'},
+    intro:'整体认读音节不用拼，看到就要直接读出来！来挑战吧~',
+    questions:5,type:'whole',secret:'m'},
+  {id:6,name:'公主城堡',icon:'🏯',npc:'👸',npcName:'拼音公主',pos:{x:'72%',y:'80%'},
+    intro:'最后一关！把声母和韵母拼起来，组成新的音节，就能拿到最后的密语字母！',
+    questions:5,type:'spell',secret:'ā'},
+];
+
+// ============== 存档 ==============
+const SAVE_KEY = 'zhezhe_pinyin_town_save';
+function loadSave(){
+  try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}
+}
+function saveProgress(){
+  const data={completed:Array.from(completedLevels),secrets:collectedSecrets};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+}
+function clearSave(){localStorage.removeItem(SAVE_KEY);}
+
+// ============== 状态 ==============
+let completedLevels=new Set();
+let collectedSecrets=[]; // 收集到的秘密字母
+let currentLevel=null;
+let currentQuestions=[];
+let currentQIndex=0;
+
+// ============== 语音 ==============
+// ⭐ 关键：必须强制选用中文语音引擎，否则会用英文引擎念拉丁字母（b读"逼"、a读"诶"）
+let zhVoice=null;
+function pickChineseVoice(){
+  if(!('speechSynthesis' in window))return;
+  const voices=speechSynthesis.getVoices();
+  // 优先级：普通话女声 > 任意中文 > 默认
+  zhVoice=voices.find(v=>/zh[-_]CN/i.test(v.lang)&&/female|女|Tingting|Sin-ji|Mei-Jia/i.test(v.name))
+        ||voices.find(v=>/zh[-_]CN/i.test(v.lang))
+        ||voices.find(v=>/zh/i.test(v.lang))
+        ||null;
+}
+if('speechSynthesis' in window){
+  pickChineseVoice();
+  speechSynthesis.onvoiceschanged=pickChineseVoice;
+}
+
+function speak(text,rate=0.8){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='zh-CN';u.rate=rate;u.pitch=1.1;
+  if(zhVoice)u.voice=zhVoice;
+  speechSynthesis.speak(u);
+}
+// ⭐ 念拼音 = 念它对应的示范汉字（绝对不能直接念字母）
+// item.say 是示范汉字，比如 b → "波", m → "摸", a → "啊"
+function speakPinyin(item,rate=0.75){
+  const text=(typeof item==='object'&&item.say)?item.say:item;
+  speak(text,rate);
+}
+// 念拼读：声母示范字 + 韵母示范字 + 整字（慢→快）
+function speakSpell(item){
+  // 慢拼：摸……啊……妈
+  speak(item.cSay+'……'+item.vSay+'……'+item.sayFull,0.65);
+}
+
+// ============== 音效 ==============
+let audioCtx=null;
+function playTone(freq,dur=0.15,type='sine'){
+  try{
+    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator();
+    const g=audioCtx.createGain();
+    o.type=type;o.frequency.value=freq;
+    g.gain.setValueAtTime(0.2,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+dur);
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+function playCorrect(){playTone(523,0.12);setTimeout(()=>playTone(659,0.12),120);setTimeout(()=>playTone(784,0.2),240);}
+function playWrong(){playTone(220,0.2,'square');}
+function playWin(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,0.18),i*150));}
+
+// ============== 工具 ==============
+function shuffle(arr){return arr.slice().sort(()=>Math.random()-0.5);}
+function pick(arr,n){return shuffle(arr).slice(0,n);}
+function pickOne(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+// ============== 题目生成 ==============
+function genQuestions(type){
+  let pool,n=5;
+  if(type==='vowel')pool=VOWELS;
+  else if(type==='consonant')pool=CONSONANTS;
+  else if(type==='compound')pool=COMPOUNDS;
+  else if(type==='nasal')pool=NASALS;
+  else if(type==='whole')pool=WHOLES;
+  else if(type==='spell')pool=SPELLS;
+  const picked=pick(pool,Math.min(n,pool.length));
+  return picked.map((item,i)=>{
+    if(type==='spell'){
+      // 拼读题：给出声母+韵母，选拼出来是什么字
+      const wrongs=pick(SPELLS.filter(s=>s.full!==item.full),3).map(s=>s.full);
+      return {kind:'spell',item,choices:shuffle([item.full,...wrongs])};
+    }
+    // 其他类型：看图/看汉字选拼音 或 听音选拼音
+    const wrongs=pick(pool.filter(x=>x.p!==item.p),3).map(x=>x.p);
+    const kind=Math.random()<0.5?'choosePinyin':'listenChoose';
+    return {kind,item,choices:shuffle([item.p,...wrongs])};
+  });
+}
+
+// ============== 界面切换 ==============
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ============== 地图渲染 ==============
+function renderMap(){
+  const area=document.getElementById('mapArea');
+  // 清除旧地点（保留云朵）
+  area.querySelectorAll('.location').forEach(el=>el.remove());
+  LEVELS.forEach(lv=>{
+    const el=document.createElement('div');
+    el.className='location';
+    if(completedLevels.has(lv.id))el.classList.add('completed');
+    // 顺序解锁：完成前N个才能进入N+1
+    const unlocked=lv.id===1||completedLevels.has(lv.id-1)||completedLevels.has(lv.id);
+    if(!unlocked)el.classList.add('locked');
+    el.style.left=lv.pos.x;el.style.top=lv.pos.y;
+    el.innerHTML=`<span class="loc-icon">${lv.icon}</span><span class="loc-name">${lv.name}</span>`;
+    el.onclick=()=>{
+      if(el.classList.contains('locked')){
+        showFeedback('🔒 先通关前一关哦','wrong');return;
+      }
+      startLevel(lv.id);
+    };
+    area.appendChild(el);
+  });
+  // 更新秘密字母
+  document.getElementById('completedCount').textContent=completedLevels.size;
+  const sb=document.getElementById('secretBox');
+  sb.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const s=document.createElement('div');
+    s.className='secret-letter'+(collectedSecrets[i]?'':' empty');
+    s.textContent=collectedSecrets[i]||'?';
+    sb.appendChild(s);
+  });
+}
+
+// ============== 开始关卡 ==============
+function startLevel(id){
+  const lv=LEVELS.find(l=>l.id===id);
+  if(!lv)return;
+  currentLevel=lv;
+  document.getElementById('levelTitle').textContent=`第${lv.id}关 · ${lv.name}`;
+  document.getElementById('npcEmoji').textContent=lv.npc;
+  showScreen('levelScreen');
+  // ⭐ 先进入"学习模式"，学完才挑战。已通关过的关卡可选择直接挑战
+  if(completedLevels.has(lv.id)){
+    showLevelMenu(lv);
+  }else{
+    startLearnMode(lv);
+  }
+}
+
+// ============== 关卡入口菜单（已通关复习用）==============
+function showLevelMenu(lv){
+  document.getElementById('npcBubble').textContent=`欢迎回来！你已经学过${lv.name}了，想做什么？`;
+  document.getElementById('qProgress').textContent='';
+  const qa=document.getElementById('questionArea');
+  const ca=document.getElementById('choiceArea');
+  qa.innerHTML=`<div class="q-image">${lv.icon}</div><div class="q-prompt" style="font-size:22px;">${lv.name}</div>`;
+  ca.innerHTML=`
+    <div class="choice-grid">
+      <button class="choice-btn" id="reviewBtn" style="background:linear-gradient(135deg,#48dbfb,#0abde3);box-shadow:0 5px 0 #0a7da3;font-size:20px;">📖 复习一遍</button>
+      <button class="choice-btn" id="challengeBtn" style="background:linear-gradient(135deg,#26de81,#20bf6b);box-shadow:0 5px 0 #16a085;font-size:20px;">🎯 直接挑战</button>
+    </div>
+  `;
+  document.getElementById('reviewBtn').onclick=()=>startLearnMode(lv);
+  document.getElementById('challengeBtn').onclick=()=>startChallengeMode(lv);
+}
+
+// ============== 学习模式 ==============
+let learnList=[];
+let learnIndex=0;
+function getLearnPool(type){
+  if(type==='vowel')return VOWELS;
+  if(type==='consonant')return CONSONANTS;
+  if(type==='compound')return COMPOUNDS;
+  if(type==='nasal')return NASALS;
+  if(type==='whole')return WHOLES;
+  if(type==='spell')return SPELLS;
+  return [];
+}
+function startLearnMode(lv){
+  learnList=getLearnPool(lv.type);
+  learnIndex=0;
+  document.getElementById('npcBubble').textContent=lv.intro;
+  renderLearnCard();
+}
+function renderLearnCard(){
+  const lv=currentLevel;
+  const total=learnList.length;
+  const idx=learnIndex;
+  const item=learnList[idx];
+  document.getElementById('qProgress').textContent=`📖 学习中 · ${idx+1} / ${total}`;
+  const qa=document.getElementById('questionArea');
+  const ca=document.getElementById('choiceArea');
+
+  // 拼读题学习卡 vs 普通学习卡
+  if(lv.type==='spell'){
+    qa.innerHTML=`
+      <div class="q-prompt" style="font-size:22px;color:#ff5e9c;">🌟 看老师拼一拼 🌟</div>
+      <div class="q-image">${item.img}</div>
+      <div class="spell-area">
+        <div class="spell-slot filled">${item.c}</div>
+        <div class="spell-plus">+</div>
+        <div class="spell-slot filled">${item.v}</div>
+        <div class="spell-equal">=</div>
+        <div class="spell-slot filled" style="color:#26de81;">${item.full}</div>
+      </div>
+      <div class="q-word">${item.word}</div>
+      <button class="btn-sound" id="learnPlayBtn">🔊 跟着念一念</button>
+    `;
+    document.getElementById('learnPlayBtn').onclick=()=>speakSpell(item);
+    setTimeout(()=>speakSpell(item),400);
+  }else{
+    qa.innerHTML=`
+      <div class="q-prompt" style="font-size:22px;color:#ff5e9c;">🌟 学一学这个拼音 🌟</div>
+      <div class="q-image">${item.img}</div>
+      <div style="font-size:88px;font-weight:bold;color:#ff5e9c;font-family:'Times New Roman',serif;letter-spacing:4px;">${item.p}</div>
+      <div class="q-word">${item.word}</div>
+      <button class="btn-sound" id="learnPlayBtn">🔊 跟着念一念</button>
+    `;
+    document.getElementById('learnPlayBtn').onclick=()=>speakPinyin(item);
+    setTimeout(()=>speakPinyin(item),400);
+  }
+
+  // 底部按钮：上一个 / 下一个 或 开始挑战
+  const isLast=idx===total-1;
+  const isFirst=idx===0;
+  ca.innerHTML=`
+    <div class="choice-grid cols-3">
+      <button class="choice-btn" id="prevBtn" style="background:${isFirst?'#ccc':'linear-gradient(135deg,#a29bfe,#6c5ce7)'};box-shadow:0 5px 0 ${isFirst?'#999':'#5f4dc7'};font-size:18px;" ${isFirst?'disabled':''}>⬅️ 上一个</button>
+      <button class="choice-btn" id="repeatBtn" style="background:linear-gradient(135deg,#48dbfb,#0abde3);box-shadow:0 5px 0 #0a7da3;font-size:18px;">🔁 再听一次</button>
+      <button class="choice-btn" id="nextBtn" style="background:${isLast?'linear-gradient(135deg,#26de81,#20bf6b)':'linear-gradient(135deg,#feca57,#ff9f43)'};box-shadow:0 5px 0 ${isLast?'#16a085':'#e58e26'};font-size:18px;">${isLast?'🎯 开始挑战':'下一个 ➡️'}</button>
+    </div>
+  `;
+  document.getElementById('prevBtn').onclick=()=>{if(learnIndex>0){learnIndex--;renderLearnCard();}};
+  document.getElementById('repeatBtn').onclick=()=>{
+    if(lv.type==='spell')speakSpell(item);
+    else speakPinyin(item);
+  };
+  document.getElementById('nextBtn').onclick=()=>{
+    if(isLast){
+      startChallengeMode(lv);
+    }else{
+      learnIndex++;
+      renderLearnCard();
+    }
+  };
+}
+
+// ============== 挑战模式 ==============
+function startChallengeMode(lv){
+  currentQuestions=genQuestions(lv.type);
+  currentQIndex=0;
+  document.getElementById('npcBubble').textContent='准备好了吗？我要考考你啦！';
+  setTimeout(()=>renderQuestion(),300);
+}
+
+// ============== 渲染题目 ==============
+function renderQuestion(){
+  const q=currentQuestions[currentQIndex];
+  document.getElementById('qProgress').textContent=`🎯 挑战中 · 第 ${currentQIndex+1} / ${currentQuestions.length} 题`;
+  const qa=document.getElementById('questionArea');
+  const ca=document.getElementById('choiceArea');
+  qa.innerHTML='';ca.innerHTML='';
+
+  if(q.kind==='choosePinyin'){
+    // 看图+汉字 选拼音
+    document.getElementById('npcBubble').textContent='看图，选出正确的拼音！';
+    qa.innerHTML=`
+      <div class="q-image">${q.item.img}</div>
+      <div class="q-word">${q.item.word}</div>
+      <div class="q-prompt">↓ 这个拼音是？↓</div>
+    `;
+    renderChoices(q.choices,q.item.p);
+  }
+  else if(q.kind==='listenChoose'){
+    // 听音选拼音
+    document.getElementById('npcBubble').textContent='点喇叭听一听，选出正确拼音！';
+    qa.innerHTML=`
+      <div class="q-prompt">🔊 听一听是哪个拼音？</div>
+      <button class="btn-sound" id="playPinyinBtn">🔊 点我听</button>
+    `;
+    document.getElementById('playPinyinBtn').onclick=()=>speakPinyin(q.item);
+    // 自动播放一次
+    setTimeout(()=>speakPinyin(q.item),500);
+    renderChoices(q.choices,q.item.p);
+  }
+  else if(q.kind==='spell'){
+    // 拼读：c + v = ?
+    document.getElementById('npcBubble').textContent=`${q.item.c} 加 ${q.item.v} 等于什么？大声拼一拼！`;
+    qa.innerHTML=`
+      <div class="q-image">${q.item.img}</div>
+      <div class="q-word">${q.item.word}</div>
+      <div class="spell-area">
+        <div class="spell-slot filled">${q.item.c}</div>
+        <div class="spell-plus">+</div>
+        <div class="spell-slot filled">${q.item.v}</div>
+        <div class="spell-equal">=</div>
+        <div class="spell-slot">?</div>
+      </div>
+      <button class="btn-sound" id="playSpellBtn">🔊 听拼读</button>
+    `;
+    document.getElementById('playSpellBtn').onclick=()=>speakSpell(q.item);
+    renderChoices(q.choices,q.item.full);
+  }
+}
+
+function renderChoices(choices,correct){
+  const ca=document.getElementById('choiceArea');
+  const grid=document.createElement('div');
+  grid.className='choice-grid';
+  choices.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='choice-btn';
+    b.textContent=c;
+    b.onclick=()=>handleChoice(b,c,correct);
+    grid.appendChild(b);
+  });
+  ca.appendChild(grid);
+}
+
+// ============== 处理选择 ==============
+let answering=false;
+function handleChoice(btn,picked,correct){
+  if(answering)return;
+  answering=true;
+  if(picked===correct){
+    btn.classList.add('correct');
+    playCorrect();
+    showFeedback('✅ 太棒了！','correct');
+    // ⭐ 答对后念正确拼音的"示范汉字"，绝不直接念字母
+    const q=currentQuestions[currentQIndex];
+    if(q.kind==='spell')speak(q.item.sayFull,0.8);
+    else speakPinyin(q.item);
+    setTimeout(()=>{
+      answering=false;
+      currentQIndex++;
+      if(currentQIndex>=currentQuestions.length)completeLevel();
+      else renderQuestion();
+    },1400);
+  }else{
+    btn.classList.add('wrong');
+    playWrong();
+    showFeedback('❌ 再想想~','wrong');
+    // ⭐ 答错时再示范一遍正确发音，帮助孩子学习
+    const q=currentQuestions[currentQIndex];
+    setTimeout(()=>{
+      if(q.kind==='spell')speakSpell(q.item);
+      else speakPinyin(q.item);
+    },600);
+    setTimeout(()=>{
+      btn.classList.remove('wrong');
+      answering=false;
+    },1500);
+  }
+}
+
+// ============== 反馈 ==============
+function showFeedback(text,type){
+  const f=document.getElementById('feedback');
+  f.textContent=text;
+  f.className='feedback '+type+' show';
+  setTimeout(()=>f.classList.remove('show'),900);
+}
+
+// ============== 关卡完成 ==============
+function completeLevel(){
+  const lv=currentLevel;
+  completedLevels.add(lv.id);
+  // 收集秘密字母（按关卡顺序填）
+  collectedSecrets[lv.id-1]=lv.secret;
+  saveProgress();
+  playWin();
+
+  // 显示通关弹窗
+  document.getElementById('popupTitle').textContent=`🎉 ${lv.name} 通关！`;
+  document.getElementById('rewardLetter').textContent=lv.secret;
+  if(completedLevels.size>=LEVELS.length){
+    document.getElementById('popupHint').textContent='🎊 你集齐了所有6个字母！';
+  }else{
+    document.getElementById('popupHint').textContent=`还差 ${LEVELS.length-completedLevels.size} 个字母解开密语！`;
+  }
+  document.getElementById('levelPopup').classList.add('show');
+}
+
+// ============== 按钮事件 ==============
+document.getElementById('startBtn').onclick=()=>{
+  // 全新开始
+  completedLevels=new Set();
+  collectedSecrets=[];
+  saveProgress();
+  // ⭐ 用户手势激活语音引擎（很多浏览器要求）
+  pickChineseVoice();
+  speak('开始',1);
+  renderMap();
+  showScreen('mapScreen');
+};
+
+document.getElementById('continueBtn').onclick=()=>{
+  pickChineseVoice();
+  speak('继续',1);
+  renderMap();
+  showScreen('mapScreen');
+};
+
+document.getElementById('restartBtn').onclick=()=>{
+  if(confirm('确定重新开始吗？所有进度会清空哦~')){
+    clearSave();
+    completedLevels=new Set();
+    collectedSecrets=[];
+    location.reload();
+  }
+};
+
+document.getElementById('resetMapBtn').onclick=()=>{
+  if(confirm('确定重新开始吗？所有进度会清空哦~')){
+    clearSave();
+    completedLevels=new Set();
+    collectedSecrets=[];
+    showScreen('startScreen');
+    initStartScreen();
+  }
+};
+
+document.getElementById('backBtn').onclick=()=>{
+  showScreen('mapScreen');
+  renderMap();
+};
+
+document.getElementById('popupBtn').onclick=()=>{
+  document.getElementById('levelPopup').classList.remove('show');
+  if(completedLevels.size>=LEVELS.length){
+    // 全部通关，显示最终弹窗
+    setTimeout(()=>{
+      document.getElementById('finalPopup').classList.add('show');
+      playWin();
+      setTimeout(()=>speak('我爱妈妈',0.8),500);
+    },300);
+  }else{
+    showScreen('mapScreen');
+    renderMap();
+  }
+};
+
+document.getElementById('finalBtn').onclick=()=>{
+  document.getElementById('finalPopup').classList.remove('show');
+  clearSave();
+  completedLevels=new Set();
+  collectedSecrets=[];
+  showScreen('startScreen');
+  initStartScreen();
+};
+
+// ============== 初始化 ==============
+function initStartScreen(){
+  const save=loadSave();
+  if(save&&save.completed&&save.completed.length>0){
+    completedLevels=new Set(save.completed);
+    collectedSecrets=save.secrets||[];
+    document.getElementById('continueBtn').style.display='block';
+    document.getElementById('restartBtn').style.display='block';
+    document.getElementById('startBtn').textContent='🆕 全新冒险';
+  }else{
+    document.getElementById('continueBtn').style.display='none';
+    document.getElementById('restartBtn').style.display='none';
+    document.getElementById('startBtn').textContent='🚀 开始冒险';
+  }
+}
+
+initStartScreen();
+</script>
+</body>
+</html>
