@@ -127,6 +127,7 @@ body{font-family:'Comic Sans MS','PingFang SC','Microsoft YaHei',sans-serif;back
   <div class="map-header">
     <div class="progress-info">🏆 已通关: <span id="completedCount">0</span> / 6</div>
     <div class="secret-box" id="secretBox"></div>
+    <button class="btn-back" id="mistakeBookBtn" style="background:linear-gradient(135deg,#ff9ff3,#f368e0);color:#fff;">📒 错题本 <span id="mistakeCount">0</span></button>
     <button class="btn-back" id="resetMapBtn">🔄 重新开始</button>
   </div>
   <div class="map-area" id="mapArea">
@@ -135,6 +136,18 @@ body{font-family:'Comic Sans MS','PingFang SC','Microsoft YaHei',sans-serif;back
     <span class="cloud" style="top:50px;animation-delay:-15s;">☁️</span>
   </div>
   <p style="margin-top:15px;color:#666;font-size:14px;">💡 点击地点开始挑战，每通关一处获得一个秘密字母</p>
+</div>
+
+<!-- 错题本画面 -->
+<div id="mistakeScreen" class="screen">
+  <div class="level-header">
+    <div class="level-title">📒 我的错题本</div>
+    <div class="q-progress" id="mistakeProgress"></div>
+    <button class="btn-back" id="backFromMistakeBtn">🗺️ 返回小镇</button>
+  </div>
+  <div class="level-card" id="mistakeCard">
+    <!-- 内容动态渲染 -->
+  </div>
 </div>
 
 <!-- 关卡画面 -->
@@ -163,7 +176,7 @@ body{font-family:'Comic Sans MS','PingFang SC','Microsoft YaHei',sans-serif;back
     <h2 id="popupTitle">🎉 通关啦！</h2>
     <p>你获得了一个秘密字母：</p>
     <div class="reward-letter" id="rewardLetter">w</div>
-    <p id="popupHint">收集所有6个字母拼出密语！</p>
+    <div id="popupHint" style="font-size:18px;color:#555;line-height:1.6;">收集所有6个字母拼出密语！</div>
     <button id="popupBtn">继续冒险</button>
   </div>
 </div>
@@ -185,24 +198,24 @@ body{font-family:'Comic Sans MS','PingFang SC','Microsoft YaHei',sans-serif;back
 // ⭐ 关键设计：每个拼音字段含 say 属性，让中文TTS读"示范汉字"以发出正确的拼音音
 // 因为系统TTS读拉丁字母会按英文发音，必须用对应汉字代替
 //
-// 单韵母（6个）—— 用单字汉字让TTS念
+// 单韵母（6个）—— ⭐ say 字段全部用"第一声"汉字，让TTS发出标准的第一声拼音音
 const VOWELS = [
   {p:'a',say:'啊',word:'啊 ā（医生张嘴~）',img:'😮'},
   {p:'o',say:'喔',word:'喔 ō（公鸡叫~）',img:'🐓'},
-  {p:'e',say:'鹅',word:'鹅 é（大白鹅）',img:'🦢'},
+  {p:'e',say:'鹅',word:'鹅 é（大白鹅）',img:'🦢'},  // "鹅"接近 e 的发音
   {p:'i',say:'衣',word:'衣 yī（穿衣服）',img:'👕'},
   {p:'u',say:'乌',word:'乌 wū（乌鸦）',img:'🐦'},
-  {p:'ü',say:'鱼',word:'鱼 yú（小鱼）',img:'🐟'},
+  {p:'ü',say:'淤',word:'鱼 yú（小鱼）',img:'🐟'},  // "淤"是第一声，比"鱼"标准
 ];
-// 声母（14个，say 用"声母+e/i"组合的汉字，发出标准声母音）
+// 声母（14个）—— ⭐ 全部用第一声单字示范，统一声调
 const CONSONANTS = [
   {p:'b',say:'波',word:'爸爸 bàba',img:'👨'},
   {p:'p',say:'坡',word:'葡萄 pútao',img:'🍇'},
   {p:'m',say:'摸',word:'妈妈 māma',img:'👩'},
-  {p:'f',say:'佛',word:'飞机 fēijī',img:'✈️'},
-  {p:'d',say:'得',word:'弟弟 dìdi',img:'👦'},
-  {p:'t',say:'特',word:'兔子 tùzi',img:'🐰'},
-  {p:'n',say:'讷',word:'牛奶 niúnǎi',img:'🥛'},
+  {p:'f',say:'夫',word:'飞机 fēijī',img:'✈️'},  // 改"佛"(2声)→"夫"(1声)
+  {p:'d',say:'嘚',word:'弟弟 dìdi',img:'👦'},  // "嘚"是第一声
+  {p:'t',say:'踢',word:'兔子 tùzi',img:'🐰'},  // 改"特"(4声)→"踢"(1声)，更接近声母t的清音
+  {p:'n',say:'呢',word:'牛奶 niúnǎi',img:'🥛'},  // 改"讷"→"呢"
   {p:'l',say:'勒',word:'老虎 lǎohǔ',img:'🐯'},
   {p:'g',say:'哥',word:'哥哥 gēge',img:'🧒'},
   {p:'k',say:'科',word:'蝌蚪 kēdǒu',img:'🐸'},
@@ -211,51 +224,51 @@ const CONSONANTS = [
   {p:'q',say:'七',word:'气球 qìqiú',img:'🎈'},
   {p:'x',say:'西',word:'西瓜 xīguā',img:'🍉'},
 ];
-// 复韵母（9个，say 用单字汉字直接发音）
+// 复韵母（9个）—— ⭐ 全部用第一声示范字
 const COMPOUNDS = [
-  {p:'ai',say:'爱',word:'爱 ài',img:'❤️'},
+  {p:'ai',say:'哀',word:'爱 ài',img:'❤️'},   // 改"爱"(4声)→"哀"(1声)
   {p:'ei',say:'欸',word:'欸 ēi',img:'😀'},
   {p:'ui',say:'威',word:'水 shuǐ',img:'💧'},
-  {p:'ao',say:'袄',word:'袄 ǎo',img:'🧥'},
+  {p:'ao',say:'凹',word:'袄 ǎo',img:'🧥'},   // 改"袄"(3声)→"凹"(1声)
   {p:'ou',say:'欧',word:'藕 ǒu',img:'🥬'},
   {p:'iu',say:'优',word:'游 yóu',img:'🏊'},
   {p:'ie',say:'耶',word:'叶 yè',img:'🍃'},
   {p:'üe',say:'约',word:'月 yuè',img:'🌙'},
   {p:'er',say:'儿',word:'耳 ěr',img:'👂'},
 ];
-// 鼻韵母（8个，前鼻+后鼻）
+// 鼻韵母（8个）—— ⭐ 全部用第一声示范字
 const NASALS = [
   {p:'an',say:'安',word:'安 ān',img:'🏠'},
   {p:'en',say:'恩',word:'恩 ēn',img:'😊'},
   {p:'in',say:'因',word:'银 yín',img:'🥈'},
   {p:'un',say:'温',word:'云 yún',img:'☁️'},
-  {p:'ang',say:'昂',word:'昂 áng',img:'🦒'},
+  {p:'ang',say:'肮',word:'昂 áng',img:'🦒'},   // 改"昂"(2声)→"肮"(1声)
   {p:'eng',say:'灯',word:'灯 dēng',img:'💡'},
   {p:'ing',say:'鹰',word:'鹰 yīng',img:'🦅'},
-  {p:'ong',say:'红',word:'红 hóng',img:'🟥'},
+  {p:'ong',say:'轰',word:'红 hóng',img:'🟥'},  // 改"红"(2声)→"轰"(1声)
 ];
-// 整体认读音节（精选8个，直接用对应汉字）
+// 整体认读音节（精选8个）—— ⭐ 全部用第一声示范字
 const WHOLES = [
-  {p:'zhi',say:'纸',word:'纸 zhǐ',img:'📄'},
+  {p:'zhi',say:'织',word:'纸 zhǐ',img:'📄'},   // 改"纸"(3声)→"织"(1声)
   {p:'chi',say:'吃',word:'吃 chī',img:'🍚'},
   {p:'shi',say:'狮',word:'狮 shī',img:'🦁'},
-  {p:'ri',say:'日',word:'日 rì',img:'☀️'},
+  {p:'ri',say:'日',word:'日 rì',img:'☀️'},   // 日是4声但ri声母很特殊只能用日，注释保留
   {p:'yi',say:'一',word:'一 yī',img:'☝️'},
-  {p:'wu',say:'五',word:'五 wǔ',img:'✋'},
-  {p:'yu',say:'雨',word:'雨 yǔ',img:'🌧️'},
-  {p:'ye',say:'夜',word:'夜 yè',img:'🌃'},
+  {p:'wu',say:'屋',word:'五 wǔ',img:'✋'},   // 改"五"(3声)→"屋"(1声)
+  {p:'yu',say:'淤',word:'雨 yǔ',img:'🌧️'},  // 改"雨"(3声)→"淤"(1声)
+  {p:'ye',say:'椰',word:'夜 yè',img:'🌃'},   // 改"夜"(4声)→"椰"(1声)
 ];
-// 拼读组合（声母+韵母→音节）
-// cSay/vSay = 声母/韵母的示范汉字；sayFull = 整体拼出的汉字
+// 拼读组合（声母+韵母→音节）—— ⭐ sayFull 全部用第一声示范字
+// cSay/vSay = 声母/韵母的示范汉字；sayFull = 整体拼出的"第一声"汉字
 const SPELLS = [
   {c:'m',cSay:'摸',v:'a',vSay:'啊',full:'ma',sayFull:'妈',word:'妈 mā',img:'👩'},
-  {c:'b',cSay:'波',v:'a',vSay:'啊',full:'ba',sayFull:'爸',word:'爸 bà',img:'👨'},
-  {c:'d',cSay:'得',v:'i',vSay:'衣',full:'di',sayFull:'弟',word:'弟 dì',img:'👦'},
+  {c:'b',cSay:'波',v:'a',vSay:'啊',full:'ba',sayFull:'八',word:'八 bā',img:'8️⃣'},  // 改"爸"(4声)→"八"(1声)
+  {c:'d',cSay:'嘚',v:'i',vSay:'衣',full:'di',sayFull:'低',word:'低 dī',img:'⬇️'},  // 改"弟"(4声)→"低"(1声)
   {c:'h',cSay:'喝',v:'e',vSay:'鹅',full:'he',sayFull:'喝',word:'喝 hē',img:'🥤'},
   {c:'p',cSay:'坡',v:'o',vSay:'喔',full:'po',sayFull:'坡',word:'坡 pō',img:'⛰️'},
-  {c:'n',cSay:'讷',v:'i',vSay:'衣',full:'ni',sayFull:'你',word:'你 nǐ',img:'🙋'},
-  {c:'l',cSay:'勒',v:'u',vSay:'乌',full:'lu',sayFull:'路',word:'路 lù',img:'🛣️'},
-  {c:'k',cSay:'科',v:'a',vSay:'啊',full:'ka',sayFull:'卡',word:'卡 kǎ',img:'💳'},
+  {c:'n',cSay:'呢',v:'i',vSay:'衣',full:'ni',sayFull:'妮',word:'妮 nī',img:'👧'},  // 改"你"(3声)→"妮"(1声)
+  {c:'l',cSay:'勒',v:'u',vSay:'乌',full:'lu',sayFull:'撸',word:'撸 lū',img:'🍢'},  // 改"路"(4声)→"撸"(1声)
+  {c:'k',cSay:'科',v:'a',vSay:'啊',full:'ka',sayFull:'咖',word:'咖 kā',img:'☕'},  // 改"卡"(3声)→"咖"(1声)
 ];
 
 // ============== 关卡定义 ==============
@@ -282,6 +295,7 @@ const LEVELS = [
 
 // ============== 存档 ==============
 const SAVE_KEY = 'zhezhe_pinyin_town_save';
+const MISTAKE_KEY = 'zhezhe_pinyin_town_mistakes';
 function loadSave(){
   try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null;}catch(e){return null;}
 }
@@ -289,7 +303,35 @@ function saveProgress(){
   const data={completed:Array.from(completedLevels),secrets:collectedSecrets};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
 }
-function clearSave(){localStorage.removeItem(SAVE_KEY);}
+function clearSave(){localStorage.removeItem(SAVE_KEY);localStorage.removeItem(MISTAKE_KEY);}
+
+// ⭐ 错题本：保存所有答错过的题目（去重，按拼音p去重）
+function loadMistakes(){
+  try{const s=localStorage.getItem(MISTAKE_KEY);return s?JSON.parse(s):[];}catch(e){return [];}
+}
+function saveMistakes(arr){
+  localStorage.setItem(MISTAKE_KEY,JSON.stringify(arr));
+}
+// 添加一道错题（同一个拼音/拼读 只存一次，但累计错次数）
+function addMistake(type,item){
+  const arr=loadMistakes();
+  const key=type==='spell'?item.full:item.p;
+  const existing=arr.find(m=>m.key===key);
+  if(existing){
+    existing.count=(existing.count||1)+1;
+    existing.lastTime=Date.now();
+  }else{
+    arr.push({type,item,key,count:1,lastTime:Date.now()});
+  }
+  saveMistakes(arr);
+}
+// 从错题本移除（答对错题时）
+function removeMistake(type,item){
+  const arr=loadMistakes();
+  const key=type==='spell'?item.full:item.p;
+  const filtered=arr.filter(m=>m.key!==key);
+  saveMistakes(filtered);
+}
 
 // ============== 状态 ==============
 let completedLevels=new Set();
@@ -297,6 +339,8 @@ let collectedSecrets=[]; // 收集到的秘密字母
 let currentLevel=null;
 let currentQuestions=[];
 let currentQIndex=0;
+let currentLevelMistakes=0;  // ⭐ 本关答错次数（每道题独立统计，第一次错就+1）
+let currentQAnswered=false;  // ⭐ 当前题是否已经答对过（用于"第一次答错"判定）
 
 // ============== 语音 ==============
 // ⭐ 关键：必须强制选用中文语音引擎，否则会用英文引擎念拉丁字母（b读"逼"、a读"诶"）
@@ -333,6 +377,23 @@ function speakPinyin(item,rate=0.75){
 function speakSpell(item){
   // 慢拼：摸……啊……妈
   speak(item.cSay+'……'+item.vSay+'……'+item.sayFull,0.65);
+}
+// ⭐ 读题目：把 word 字段里的中文逐字慢读 + 整体读一遍
+// 比如 "气球 qìqiú" → 念"气……球……气球"，让看不懂字的孩子也能听懂题目
+function speakWord(item){
+  // 提取 word 字段中的中文部分（去掉拼音、括号、符号）
+  const word=item.word||'';
+  // 取空格前的中文部分（比如"气球 qìqiú" → "气球"，"爸爸 bàba" → "爸爸"）
+  const chinese=word.split(' ')[0].replace(/[（）()]/g,'');
+  if(!chinese){speakPinyin(item);return;}
+  // 逐字慢读 + 整体读
+  if(chinese.length===1){
+    speak(chinese,0.7);
+  }else{
+    // 拆字念：字1……字2……整词
+    const chars=chinese.split('').join('……');
+    speak(chars+'，'+chinese,0.7);
+  }
 }
 
 // ============== 音效 ==============
@@ -419,6 +480,93 @@ function renderMap(){
     s.textContent=collectedSecrets[i]||'?';
     sb.appendChild(s);
   });
+  // ⭐ 更新错题本计数
+  document.getElementById('mistakeCount').textContent=loadMistakes().length;
+}
+
+// ============== 错题本渲染 ==============
+function renderMistakeBook(){
+  const mistakes=loadMistakes();
+  const card=document.getElementById('mistakeCard');
+  document.getElementById('mistakeProgress').textContent=`共 ${mistakes.length} 道错题`;
+  if(mistakes.length===0){
+    card.innerHTML=`
+      <div style="text-align:center;padding:40px 20px;">
+        <div style="font-size:80px;">🎉</div>
+        <div style="font-size:24px;color:#26de81;font-weight:bold;margin:15px 0;">太棒啦！没有错题</div>
+        <div style="font-size:16px;color:#666;">继续保持，回去地图挑战更多关卡吧~</div>
+      </div>
+    `;
+    return;
+  }
+  // 按错题次数从多到少排序
+  const sorted=mistakes.slice().sort((a,b)=>(b.count||1)-(a.count||1));
+  card.innerHTML=`
+    <div style="text-align:center;color:#666;margin-bottom:15px;font-size:14px;">💡 点击卡片听发音，多读几遍记牢哦~</div>
+    <div id="mistakeList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;"></div>
+    <div style="text-align:center;margin-top:20px;">
+      <button class="big-btn btn-restart" id="practiceMistakeBtn" style="margin:0 auto;">🎯 错题挑战（${mistakes.length}题）</button>
+    </div>
+  `;
+  const list=document.getElementById('mistakeList');
+  sorted.forEach(m=>{
+    const card=document.createElement('div');
+    card.style.cssText='background:linear-gradient(135deg,#fff5f8,#ffe5ec);padding:15px 10px;border-radius:15px;text-align:center;cursor:pointer;border:2px solid #ffd1e5;transition:transform 0.1s;';
+    card.onmouseover=()=>card.style.transform='scale(1.05)';
+    card.onmouseout=()=>card.style.transform='scale(1)';
+    if(m.type==='spell'){
+      card.innerHTML=`
+        <div style="font-size:36px;">${m.item.img}</div>
+        <div style="font-size:24px;font-weight:bold;color:#ff5e9c;font-family:'Times New Roman',serif;margin:5px 0;">${m.item.full}</div>
+        <div style="font-size:14px;color:#333;">${m.item.word}</div>
+        <div style="font-size:11px;color:#fc5c65;margin-top:5px;">错过 ${m.count||1} 次</div>
+      `;
+      card.onclick=()=>speakSpell(m.item);
+    }else{
+      card.innerHTML=`
+        <div style="font-size:36px;">${m.item.img}</div>
+        <div style="font-size:32px;font-weight:bold;color:#ff5e9c;font-family:'Times New Roman',serif;margin:5px 0;">${m.item.p}</div>
+        <div style="font-size:14px;color:#333;">${m.item.word}</div>
+        <div style="font-size:11px;color:#fc5c65;margin-top:5px;">错过 ${m.count||1} 次</div>
+      `;
+      card.onclick=()=>speakPinyin(m.item);
+    }
+    list.appendChild(card);
+  });
+  document.getElementById('practiceMistakeBtn').onclick=()=>startMistakePractice();
+}
+
+// ============== 错题挑战模式 ==============
+function startMistakePractice(){
+  const mistakes=loadMistakes();
+  if(mistakes.length===0)return;
+  // 把错题转成题目格式，类型按原来的题型走
+  currentLevel={name:'错题挑战',type:'mistake',id:'mistake'};
+  currentQuestions=mistakes.map(m=>{
+    if(m.type==='spell'){
+      const wrongs=pick(SPELLS.filter(s=>s.full!==m.item.full),3).map(s=>s.full);
+      return {kind:'spell',item:m.item,choices:shuffle([m.item.full,...wrongs])};
+    }else{
+      // 选拼音类——根据 item 类型找原池子
+      let pool=VOWELS;
+      if(CONSONANTS.find(x=>x.p===m.item.p))pool=CONSONANTS;
+      else if(COMPOUNDS.find(x=>x.p===m.item.p))pool=COMPOUNDS;
+      else if(NASALS.find(x=>x.p===m.item.p))pool=NASALS;
+      else if(WHOLES.find(x=>x.p===m.item.p))pool=WHOLES;
+      const wrongs=pick(pool.filter(x=>x.p!==m.item.p),3).map(x=>x.p);
+      return {kind:'choosePinyin',item:m.item,choices:shuffle([m.item.p,...wrongs])};
+    }
+  });
+  // 打乱题目顺序
+  currentQuestions=shuffle(currentQuestions);
+  currentQIndex=0;
+  currentLevelMistakes=0;
+  // 切到关卡画面渲染
+  document.getElementById('levelTitle').textContent='📒 错题挑战';
+  document.getElementById('npcEmoji').textContent='🦉';
+  document.getElementById('npcBubble').textContent='把这些错题再答对一次，就能从错题本里消除哦！';
+  showScreen('levelScreen');
+  setTimeout(()=>renderQuestion(),300);
 }
 
 // ============== 开始关卡 ==============
@@ -539,6 +687,7 @@ function renderLearnCard(){
 function startChallengeMode(lv){
   currentQuestions=genQuestions(lv.type);
   currentQIndex=0;
+  currentLevelMistakes=0;  // ⭐ 重置本关错题计数
   document.getElementById('npcBubble').textContent='准备好了吗？我要考考你啦！';
   setTimeout(()=>renderQuestion(),300);
 }
@@ -550,15 +699,18 @@ function renderQuestion(){
   const qa=document.getElementById('questionArea');
   const ca=document.getElementById('choiceArea');
   qa.innerHTML='';ca.innerHTML='';
+  currentQAnswered=false;  // ⭐ 重置当前题答题状态
 
   if(q.kind==='choosePinyin'){
-    // 看图+汉字 选拼音
+    // 看图+汉字 选拼音 —— ⭐ 加"读题目"按钮
     document.getElementById('npcBubble').textContent='看图，选出正确的拼音！';
     qa.innerHTML=`
       <div class="q-image">${q.item.img}</div>
       <div class="q-word">${q.item.word}</div>
+      <button class="btn-sound" id="readWordBtn" style="background:linear-gradient(135deg,#ff9ff3,#f368e0);box-shadow:0 4px 0 #c44569;margin-top:8px;">📖 读题目</button>
       <div class="q-prompt">↓ 这个拼音是？↓</div>
     `;
+    document.getElementById('readWordBtn').onclick=()=>speakWord(q.item);
     renderChoices(q.choices,q.item.p);
   }
   else if(q.kind==='listenChoose'){
@@ -574,7 +726,7 @@ function renderQuestion(){
     renderChoices(q.choices,q.item.p);
   }
   else if(q.kind==='spell'){
-    // 拼读：c + v = ?
+    // 拼读：c + v = ? —— ⭐ 加"读题目"按钮（读出整个汉字+词）
     document.getElementById('npcBubble').textContent=`${q.item.c} 加 ${q.item.v} 等于什么？大声拼一拼！`;
     qa.innerHTML=`
       <div class="q-image">${q.item.img}</div>
@@ -586,9 +738,13 @@ function renderQuestion(){
         <div class="spell-equal">=</div>
         <div class="spell-slot">?</div>
       </div>
-      <button class="btn-sound" id="playSpellBtn">🔊 听拼读</button>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn-sound" id="playSpellBtn">🔊 听拼读</button>
+        <button class="btn-sound" id="readWordBtn2" style="background:linear-gradient(135deg,#ff9ff3,#f368e0);box-shadow:0 4px 0 #c44569;">📖 读题目</button>
+      </div>
     `;
     document.getElementById('playSpellBtn').onclick=()=>speakSpell(q.item);
+    document.getElementById('readWordBtn2').onclick=()=>speakWord(q.item);
     renderChoices(q.choices,q.item.full);
   }
 }
@@ -611,13 +767,22 @@ function renderChoices(choices,correct){
 let answering=false;
 function handleChoice(btn,picked,correct){
   if(answering)return;
+  if(btn.disabled)return;  // ⭐ 已经被锁定的选项直接忽略
   answering=true;
+  const q=currentQuestions[currentQIndex];
+
   if(picked===correct){
+    // ✅ 答对
     btn.classList.add('correct');
     playCorrect();
-    showFeedback('✅ 太棒了！','correct');
+    // 如果是首次答对（没错过）才欢呼，否则鼓励"终于答对了"
+    if(!currentQAnswered){
+      // 检查这道题是不是来自错题本，是的话从错题本移除
+      // 注意：如果在本题没答错过，但这题之前在错题本里，答对了就移除
+      removeMistake(q.kind==='spell'?'spell':'pinyin', q.item);
+    }
+    showFeedback(currentQAnswered?'🎉 终于答对啦！':'✅ 太棒了！','correct');
     // ⭐ 答对后念正确拼音的"示范汉字"，绝不直接念字母
-    const q=currentQuestions[currentQIndex];
     if(q.kind==='spell')speak(q.item.sayFull,0.8);
     else speakPinyin(q.item);
     setTimeout(()=>{
@@ -627,17 +792,29 @@ function handleChoice(btn,picked,correct){
       else renderQuestion();
     },1400);
   }else{
+    // ❌ 答错 —— 锁定该选项，强制重新选
     btn.classList.add('wrong');
+    btn.disabled=true;  // ⭐ 灰掉禁用，不能再点
+    btn.style.opacity='0.4';
+    btn.style.cursor='not-allowed';
     playWrong();
-    showFeedback('❌ 再想想~','wrong');
-    // ⭐ 答错时再示范一遍正确发音，帮助孩子学习
-    const q=currentQuestions[currentQIndex];
+
+    // ⭐ 第一次答错时记录错题（同一题再次错不重复扣分，但错题本累计 count）
+    if(!currentQAnswered){
+      // 标记本题已经错过一次（用于显示"终于答对了"+不重复加错次数到当前关）
+      currentQAnswered=true;
+      currentLevelMistakes++;
+      addMistake(q.kind==='spell'?'spell':'pinyin', q.item);
+    }
+
+    showFeedback('❌ 再想想，听一下正确发音~','wrong');
+    // ⭐ 答错时再示范一遍正确发音
     setTimeout(()=>{
       if(q.kind==='spell')speakSpell(q.item);
       else speakPinyin(q.item);
     },600);
+    // 600ms 后解锁其他按钮（让孩子继续选），但当前错的按钮保持禁用
     setTimeout(()=>{
-      btn.classList.remove('wrong');
       answering=false;
     },1500);
   }
@@ -654,6 +831,23 @@ function showFeedback(text,type){
 // ============== 关卡完成 ==============
 function completeLevel(){
   const lv=currentLevel;
+  // ⭐ 错题挑战模式特殊处理：不算通关，只显示完成总结
+  if(lv.type==='mistake'){
+    playWin();
+    document.getElementById('popupTitle').textContent='📒 错题挑战完成！';
+    document.getElementById('rewardLetter').textContent='🌟';
+    const remaining=loadMistakes().length;
+    let html='';
+    if(remaining===0){
+      html='<p style="color:#26de81;font-weight:bold;font-size:20px;">🎉 错题全部消除！太厉害啦！</p>';
+    }else{
+      html=`<p style="color:#ff9f43;">还剩 ${remaining} 道错题要继续努力哦~</p>`;
+    }
+    document.getElementById('popupHint').innerHTML=html;
+    document.getElementById('levelPopup').classList.add('show');
+    return;
+  }
+
   completedLevels.add(lv.id);
   // 收集秘密字母（按关卡顺序填）
   collectedSecrets[lv.id-1]=lv.secret;
@@ -663,11 +857,19 @@ function completeLevel(){
   // 显示通关弹窗
   document.getElementById('popupTitle').textContent=`🎉 ${lv.name} 通关！`;
   document.getElementById('rewardLetter').textContent=lv.secret;
-  if(completedLevels.size>=LEVELS.length){
-    document.getElementById('popupHint').textContent='🎊 你集齐了所有6个字母！';
+  // ⭐ 显示本关错题统计
+  let hintHtml='';
+  if(currentLevelMistakes===0){
+    hintHtml='<p style="color:#26de81;font-weight:bold;">🌟 满分通关，太厉害啦！</p>';
   }else{
-    document.getElementById('popupHint').textContent=`还差 ${LEVELS.length-completedLevels.size} 个字母解开密语！`;
+    hintHtml=`<p style="color:#ff9f43;">本关答错了 ${currentLevelMistakes} 题，已经放进错题本啦~</p>`;
   }
+  if(completedLevels.size>=LEVELS.length){
+    hintHtml+='<p>🎊 你集齐了所有6个字母！</p>';
+  }else{
+    hintHtml+=`<p>还差 ${LEVELS.length-completedLevels.size} 个字母解开密语！</p>`;
+  }
+  document.getElementById('popupHint').innerHTML=hintHtml;
   document.getElementById('levelPopup').classList.add('show');
 }
 
@@ -717,6 +919,17 @@ document.getElementById('backBtn').onclick=()=>{
 
 document.getElementById('popupBtn').onclick=()=>{
   document.getElementById('levelPopup').classList.remove('show');
+  // ⭐ 错题挑战完成：回错题本（如果还有错题）或回地图
+  if(currentLevel&&currentLevel.type==='mistake'){
+    if(loadMistakes().length>0){
+      showScreen('mistakeScreen');
+      renderMistakeBook();
+    }else{
+      showScreen('mapScreen');
+      renderMap();
+    }
+    return;
+  }
   if(completedLevels.size>=LEVELS.length){
     // 全部通关，显示最终弹窗
     setTimeout(()=>{
@@ -728,6 +941,16 @@ document.getElementById('popupBtn').onclick=()=>{
     showScreen('mapScreen');
     renderMap();
   }
+};
+
+// ⭐ 错题本入口
+document.getElementById('mistakeBookBtn').onclick=()=>{
+  showScreen('mistakeScreen');
+  renderMistakeBook();
+};
+document.getElementById('backFromMistakeBtn').onclick=()=>{
+  showScreen('mapScreen');
+  renderMap();
 };
 
 document.getElementById('finalBtn').onclick=()=>{
