@@ -199,76 +199,76 @@ body{font-family:'Comic Sans MS','PingFang SC','Microsoft YaHei',sans-serif;back
 // 因为系统TTS读拉丁字母会按英文发音，必须用对应汉字代替
 //
 // 单韵母（6个）—— ⭐ say 字段全部用"第一声"汉字，让TTS发出标准的第一声拼音音
+// 注意：单字易被TTS念错声调，使用叠词或固定词组可强制声调
 const VOWELS = [
-  {p:'a',say:'啊',word:'啊 ā（医生张嘴~）',img:'😮'},
-  {p:'o',say:'喔',word:'喔 ō（公鸡叫~）',img:'🐓'},
-  {p:'e',say:'鹅',word:'鹅 é（大白鹅）',img:'🦢'},  // "鹅"接近 e 的发音
-  {p:'i',say:'衣',word:'衣 yī（穿衣服）',img:'👕'},
-  {p:'u',say:'乌',word:'乌 wū（乌鸦）',img:'🐦'},
-  {p:'ü',say:'淤',word:'鱼 yú（小鱼）',img:'🐟'},  // "淤"是第一声，比"鱼"标准
+  {p:'a',say:'啊啊啊',word:'啊 ā（医生张嘴~）',img:'😮'},
+  {p:'o',say:'喔喔喔',word:'喔 ō（公鸡叫~）',img:'🐓'},  // ⭐ 叠词强制公鸡叫的第一声
+  {p:'e',say:'鹅鹅鹅',word:'鹅 é（大白鹅）',img:'🦢'},  // 鹅本身二声但接近 e
+  {p:'i',say:'衣服',word:'衣 yī（穿衣服）',img:'👕'},   // ⭐ 用词组"衣服"，衣固定第一声
+  {p:'u',say:'乌鸦',word:'乌 wū（乌鸦）',img:'🐦'},     // ⭐ 用词组"乌鸦"，乌固定第一声
+  {p:'ü',say:'淤泥',word:'鱼 yú（小鱼）',img:'🐟'},     // ⭐ 用词组"淤泥"，淤固定第一声
 ];
-// 声母（14个）—— ⭐ 全部用第一声单字示范，统一声调
+// 声母（14个）—— ⭐ 全部用第一声单字/词组示范
 const CONSONANTS = [
-  {p:'b',say:'波',word:'爸爸 bàba',img:'👨'},
-  {p:'p',say:'坡',word:'葡萄 pútao',img:'🍇'},
-  {p:'m',say:'摸',word:'妈妈 māma',img:'👩'},
-  {p:'f',say:'夫',word:'飞机 fēijī',img:'✈️'},  // 改"佛"(2声)→"夫"(1声)
-  {p:'d',say:'嘚',word:'弟弟 dìdi',img:'👦'},  // "嘚"是第一声
-  {p:'t',say:'踢',word:'兔子 tùzi',img:'🐰'},  // 改"特"(4声)→"踢"(1声)，更接近声母t的清音
-  {p:'n',say:'呢',word:'牛奶 niúnǎi',img:'🥛'},  // 改"讷"→"呢"
-  {p:'l',say:'勒',word:'老虎 lǎohǔ',img:'🐯'},
-  {p:'g',say:'哥',word:'哥哥 gēge',img:'🧒'},
-  {p:'k',say:'科',word:'蝌蚪 kēdǒu',img:'🐸'},
-  {p:'h',say:'喝',word:'河流 héliú',img:'🌊'},
-  {p:'j',say:'鸡',word:'鸡蛋 jīdàn',img:'🥚'},
-  {p:'q',say:'七',word:'气球 qìqiú',img:'🎈'},
-  {p:'x',say:'西',word:'西瓜 xīguā',img:'🍉'},
+  {p:'b',say:'波波',word:'爸爸 bàba',img:'👨'},
+  {p:'p',say:'坡坡',word:'葡萄 pútao',img:'🍇'},
+  {p:'m',say:'摸摸',word:'妈妈 māma',img:'👩'},
+  {p:'f',say:'夫夫',word:'飞机 fēijī',img:'✈️'},
+  {p:'d',say:'低低',word:'弟弟 dìdi',img:'👦'},   // ⭐ "嘚"易念错，改用"低"叠词强制一声
+  {p:'t',say:'踢踢',word:'兔子 tùzi',img:'🐰'},
+  {p:'n',say:'妮妮',word:'牛奶 niúnǎi',img:'🥛'},  // ⭐ "呢"会被念nē/né，改"妮"
+  {p:'l',say:'啦啦',word:'老虎 lǎohǔ',img:'🐯'},   // ⭐ "勒"4声，改"啦"
+  {p:'g',say:'哥哥',word:'哥哥 gēge',img:'🧒'},
+  {p:'k',say:'咖咖',word:'蝌蚪 kēdǒu',img:'🐸'},   // ⭐ "科"易念错，改"咖"
+  {p:'h',say:'喝水',word:'河流 héliú',img:'🌊'},
+  {p:'j',say:'鸡鸡',word:'鸡蛋 jīdàn',img:'🥚'},
+  {p:'q',say:'七七',word:'气球 qìqiú',img:'🎈'},
+  {p:'x',say:'西瓜',word:'西瓜 xīguā',img:'🍉'},
 ];
-// 复韵母（9个）—— ⭐ 全部用第一声示范字
+// 复韵母（9个）—— ⭐ 用词组强制第一声
 const COMPOUNDS = [
-  {p:'ai',say:'哀',word:'爱 ài',img:'❤️'},   // 改"爱"(4声)→"哀"(1声)
-  {p:'ei',say:'欸',word:'欸 ēi',img:'😀'},
-  {p:'ui',say:'威',word:'水 shuǐ',img:'💧'},
-  {p:'ao',say:'凹',word:'袄 ǎo',img:'🧥'},   // 改"袄"(3声)→"凹"(1声)
-  {p:'ou',say:'欧',word:'藕 ǒu',img:'🥬'},
-  {p:'iu',say:'优',word:'游 yóu',img:'🏊'},
-  {p:'ie',say:'耶',word:'叶 yè',img:'🍃'},
-  {p:'üe',say:'约',word:'月 yuè',img:'🌙'},
-  {p:'er',say:'儿',word:'耳 ěr',img:'👂'},
+  {p:'ai',say:'哀伤',word:'爱 ài',img:'❤️'},
+  {p:'ei',say:'欸欸',word:'欸 ēi',img:'😀'},
+  {p:'ui',say:'威风',word:'水 shuǐ',img:'💧'},
+  {p:'ao',say:'凹陷',word:'袄 ǎo',img:'🧥'},
+  {p:'ou',say:'欧洲',word:'藕 ǒu',img:'🥬'},
+  {p:'iu',say:'优秀',word:'游 yóu',img:'🏊'},
+  {p:'ie',say:'耶耶',word:'叶 yè',img:'🍃'},
+  {p:'üe',say:'约定',word:'月 yuè',img:'🌙'},   // 约第一声
+  {p:'er',say:'儿童',word:'耳 ěr',img:'👂'},   // 儿第二声但er本身就是二声/三声为主，保留
 ];
-// 鼻韵母（8个）—— ⭐ 全部用第一声示范字
+// 鼻韵母（8个）—— ⭐ 用词组强制第一声
 const NASALS = [
-  {p:'an',say:'安',word:'安 ān',img:'🏠'},
-  {p:'en',say:'恩',word:'恩 ēn',img:'😊'},
-  {p:'in',say:'因',word:'银 yín',img:'🥈'},
-  {p:'un',say:'温',word:'云 yún',img:'☁️'},
-  {p:'ang',say:'肮',word:'昂 áng',img:'🦒'},   // 改"昂"(2声)→"肮"(1声)
-  {p:'eng',say:'灯',word:'灯 dēng',img:'💡'},
-  {p:'ing',say:'鹰',word:'鹰 yīng',img:'🦅'},
-  {p:'ong',say:'轰',word:'红 hóng',img:'🟥'},  // 改"红"(2声)→"轰"(1声)
+  {p:'an',say:'安全',word:'安 ān',img:'🏠'},
+  {p:'en',say:'恩情',word:'恩 ēn',img:'😊'},
+  {p:'in',say:'因为',word:'银 yín',img:'🥈'},
+  {p:'un',say:'温暖',word:'云 yún',img:'☁️'},
+  {p:'ang',say:'肮脏',word:'昂 áng',img:'🦒'},
+  {p:'eng',say:'灯笼',word:'灯 dēng',img:'💡'},
+  {p:'ing',say:'鹰飞',word:'鹰 yīng',img:'🦅'},
+  {p:'ong',say:'轰轰',word:'红 hóng',img:'🟥'},
 ];
-// 整体认读音节（精选8个）—— ⭐ 全部用第一声示范字
+// 整体认读音节（精选8个）—— ⭐ 用词组强制第一声
 const WHOLES = [
-  {p:'zhi',say:'织',word:'纸 zhǐ',img:'📄'},   // 改"纸"(3声)→"织"(1声)
-  {p:'chi',say:'吃',word:'吃 chī',img:'🍚'},
-  {p:'shi',say:'狮',word:'狮 shī',img:'🦁'},
-  {p:'ri',say:'日',word:'日 rì',img:'☀️'},   // 日是4声但ri声母很特殊只能用日，注释保留
-  {p:'yi',say:'一',word:'一 yī',img:'☝️'},
-  {p:'wu',say:'屋',word:'五 wǔ',img:'✋'},   // 改"五"(3声)→"屋"(1声)
-  {p:'yu',say:'淤',word:'雨 yǔ',img:'🌧️'},  // 改"雨"(3声)→"淤"(1声)
-  {p:'ye',say:'椰',word:'夜 yè',img:'🌃'},   // 改"夜"(4声)→"椰"(1声)
+  {p:'zhi',say:'织毛衣',word:'纸 zhǐ',img:'📄'},
+  {p:'chi',say:'吃饭',word:'吃 chī',img:'🍚'},
+  {p:'shi',say:'狮子',word:'狮 shī',img:'🦁'},
+  {p:'ri',say:'日记',word:'日 rì',img:'☀️'},     // 日4声不可避免
+  {p:'yi',say:'一二三',word:'一 yī',img:'☝️'},
+  {p:'wu',say:'屋顶',word:'五 wǔ',img:'✋'},
+  {p:'yu',say:'淤泥',word:'雨 yǔ',img:'🌧️'},
+  {p:'ye',say:'椰子',word:'夜 yè',img:'🌃'},
 ];
-// 拼读组合（声母+韵母→音节）—— ⭐ sayFull 全部用第一声示范字
-// cSay/vSay = 声母/韵母的示范汉字；sayFull = 整体拼出的"第一声"汉字
+// 拼读组合（声母+韵母→音节）—— ⭐ sayFull 全部用第一声词组
 const SPELLS = [
-  {c:'m',cSay:'摸',v:'a',vSay:'啊',full:'ma',sayFull:'妈',word:'妈 mā',img:'👩'},
-  {c:'b',cSay:'波',v:'a',vSay:'啊',full:'ba',sayFull:'八',word:'八 bā',img:'8️⃣'},  // 改"爸"(4声)→"八"(1声)
-  {c:'d',cSay:'嘚',v:'i',vSay:'衣',full:'di',sayFull:'低',word:'低 dī',img:'⬇️'},  // 改"弟"(4声)→"低"(1声)
-  {c:'h',cSay:'喝',v:'e',vSay:'鹅',full:'he',sayFull:'喝',word:'喝 hē',img:'🥤'},
-  {c:'p',cSay:'坡',v:'o',vSay:'喔',full:'po',sayFull:'坡',word:'坡 pō',img:'⛰️'},
-  {c:'n',cSay:'呢',v:'i',vSay:'衣',full:'ni',sayFull:'妮',word:'妮 nī',img:'👧'},  // 改"你"(3声)→"妮"(1声)
-  {c:'l',cSay:'勒',v:'u',vSay:'乌',full:'lu',sayFull:'撸',word:'撸 lū',img:'🍢'},  // 改"路"(4声)→"撸"(1声)
-  {c:'k',cSay:'科',v:'a',vSay:'啊',full:'ka',sayFull:'咖',word:'咖 kā',img:'☕'},  // 改"卡"(3声)→"咖"(1声)
+  {c:'m',cSay:'摸摸',v:'a',vSay:'啊啊啊',full:'ma',sayFull:'妈妈',word:'妈 mā',img:'👩'},
+  {c:'b',cSay:'波波',v:'a',vSay:'啊啊啊',full:'ba',sayFull:'八个',word:'八 bā',img:'8️⃣'},
+  {c:'d',cSay:'低低',v:'i',vSay:'衣服',full:'di',sayFull:'低头',word:'低 dī',img:'⬇️'},
+  {c:'h',cSay:'喝水',v:'e',vSay:'鹅鹅鹅',full:'he',sayFull:'喝水',word:'喝 hē',img:'🥤'},
+  {c:'p',cSay:'坡坡',v:'o',vSay:'喔喔喔',full:'po',sayFull:'山坡',word:'坡 pō',img:'⛰️'},
+  {c:'n',cSay:'妮妮',v:'i',vSay:'衣服',full:'ni',sayFull:'妮妮',word:'妮 nī',img:'👧'},
+  {c:'l',cSay:'啦啦',v:'u',vSay:'乌鸦',full:'lu',sayFull:'撸串',word:'撸 lū',img:'🍢'},
+  {c:'k',cSay:'咖咖',v:'a',vSay:'啊啊啊',full:'ka',sayFull:'咖啡',word:'咖 kā',img:'☕'},
 ];
 
 // ============== 关卡定义 ==============
